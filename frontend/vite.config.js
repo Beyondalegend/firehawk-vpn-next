@@ -8,18 +8,18 @@ const outDir = path.resolve(import.meta.dirname, '../internal/web/dist');
 const BACKEND_TARGET = 'http://localhost:2053';
 
 function resolveDBPath() {
-  const envFolder = process.env.XUI_DB_FOLDER;
+  const envFolder = process.env.FIREHAWK_DB_FOLDER;
   if (envFolder) {
     const abs = path.isAbsolute(envFolder)
       ? envFolder
       : path.resolve(import.meta.dirname, '..', envFolder);
-    return path.join(abs, 'x-ui.db');
+    return path.join(abs, 'firehawk.db');
   }
-  const repoSubDB = path.resolve(import.meta.dirname, '..', 'x-ui', 'x-ui.db');
+  const repoSubDB = path.resolve(import.meta.dirname, '..', 'firehawk-vpn', 'firehawk.db');
   if (fs.existsSync(repoSubDB)) return repoSubDB;
-  const repoDB = path.resolve(import.meta.dirname, '..', 'x-ui.db');
+  const repoDB = path.resolve(import.meta.dirname, '..', 'firehawk.db');
   if (fs.existsSync(repoDB)) return repoDB;
-  return '/etc/x-ui/x-ui.db';
+  return '/var/lib/firehawk-vpn/firehawk.db';
 }
 
 const PANEL_API_PREFIXES = ['panel/api/', 'panel/csrf-token'];
@@ -54,7 +54,7 @@ function refreshBasePath() {
 
 function readPanelVersion() {
   try {
-    const versionFile = path.resolve(import.meta.dirname, '..', 'config', 'version');
+    const versionFile = path.resolve(import.meta.dirname, '..', 'internal', 'config', 'version');
     return fs.readFileSync(versionFile, 'utf8').trim();
   } catch (_e) {
     return '';

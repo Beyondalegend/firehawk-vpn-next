@@ -7,7 +7,7 @@
 .groups-page,
 .api-docs-page,
 .sponsors-page {
-  --bg-page: #e6e8ec;
+  --bg-page: #f3f5f8;
   --bg-card: #ffffff;
   min-height: 100vh;
   background: var(--bg-page);
@@ -22,8 +22,8 @@
 .groups-page.is-dark,
 .api-docs-page.is-dark,
 .sponsors-page.is-dark {
-  --bg-page: #1a1b1f;
-  --bg-card: #23252b;
+  --bg-page: #12151c;
+  --bg-card: #181c26;
 }
 
 .index-page.is-dark.is-ultra,
@@ -35,8 +35,29 @@
 .groups-page.is-dark.is-ultra,
 .api-docs-page.is-dark.is-ultra,
 .sponsors-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #000000;
+  --bg-card: #0c0e13;
+}
+
+html[dir='rtl'] body {
+  font-family:
+    'Vazirmatn', 'IRANSans', 'Segoe UI', Tahoma, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+button:not(:disabled),
+a[href],
+[role='button']:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ant-color-primary);
+  outline-offset: 2px;
 }
 
 .index-page .ant-layout,
@@ -201,20 +222,20 @@ body.dark .ant-dropdown-menu-item-divider {
 /* Hosts page shares the standard panel page shell (background, transparent
    layout, content padding, summary-card padding). */
 .hosts-page {
-  --bg-page: #e6e8ec;
+  --bg-page: #f3f5f8;
   --bg-card: #ffffff;
   min-height: 100vh;
   background: var(--bg-page);
 }
 
 .hosts-page.is-dark {
-  --bg-page: #1a1b1f;
-  --bg-card: #23252b;
+  --bg-page: #12151c;
+  --bg-card: #181c26;
 }
 
 .hosts-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #000000;
+  --bg-card: #0c0e13;
 }
 
 .hosts-page .ant-layout,

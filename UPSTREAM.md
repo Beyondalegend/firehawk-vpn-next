@@ -43,6 +43,18 @@ Firehawk VPN Next is a modified work derived from [MHSanaei/3x-ui](https://githu
 - Changed default log filename and logger module name in `internal/logger/logger.go` from `3xui.log` / `x-ui` to `firehawk-vpn.log` / `firehawk-vpn`.
 - Regenerated OpenAPI/Zod artifacts where `internal/amneziawgkern/preflight.go` example strings changed.
 
+### Milestone 4 (2026-12-19)
+
+- Added official Firehawk VPN logo assets derived from the authorized `logo-icon.png` crest: `frontend/public/icons/firehawk-{16,24,32,64,192,512}.png`, `frontend/src/assets/firehawk-mark.png`, and `frontend/src/assets/firehawk-crest.png`. Removed `frontend/public/icons/3x-ui-*.png`.
+- Updated `frontend/public/manifest.webmanifest`, `internal/web/controller/pwa.go`, `internal/web/controller/pwa_test.go`, `internal/web/controller/dist.go`, and `frontend/{index,login,subpage}.html` with Firehawk VPN titles, favicons, PWA metadata, and runtime-injected version split (`FIREHAWK_PRODUCT_NAME`, `FIREHAWK_VER=2.0.0-dev`, `FIREHAWK_CORE_VER=3.12.0`, `FIREHAWK_CORE_COMMIT=3aea3db9`).
+- Added `internal/config/product_version` (`2.0.0-dev`) and `internal/config/foundation_commit` (`3aea3db9`), exported `GetProductName()`, `GetProductVersion()`, `GetFoundationVersion()`, and `GetFoundationCommit()` in `internal/config/config.go` with unit tests in `internal/config/config_test.go`.
+- Updated `internal/web/mcp/mcp.go` server implementation name to `firehawk-vpn`, `frontend/vite.config.js` dev DB defaults to `FIREHAWK_DB_FOLDER`/`firehawk.db`, and `frontend/package.json` + `package-lock.json` root name/version to `firehawk-vpn-frontend` / `2.0.0-dev`.
+- Applied Firehawk Charcoal & Flame theme tokens (`#12151c`, `#181c26`, `#212734`, `#ff6b00`, `#ffd000`, `#d91e18`, `#ffffff`, light primary `#b84200`) with WCAG AA button foreground contrast (`#12151c` on `#ff6b00` in dark/ultra-dark; `#ffffff` on `#b84200` in light) in `frontend/src/hooks/useTheme.tsx` and `frontend/src/styles/page-shell.css`.
+- Wired dynamic RTL/LTR switching (`fa-IR`, `ar-EG` RTL; others LTR) across the admin panel, login page, and subscription portal in `frontend/src/i18n/react.ts` and `frontend/src/i18n/AntdRootConfig.tsx`, including RTL-aware Ant Design `<Drawer>` placement (`right` in RTL, `left` in LTR) and logical CSS properties.
+- Rebranded native React components (`LoginPage`, `AppSidebar`, `SubHeader`, `SubHero`, `CommandPalette`, `IndexPage`, `PanelUpdateModal`, `LogModal`, `XrayLogModal`, `logParse`, `TwoFactorModal`, `EmailTab`, `SubscriptionGeneralTab`, `ApiDocsPage`, `usePageTitle`), removed generic login background blobs/grid/indigo gradients, linked the sidebar version badge to `https://t.me/Firehawkvpn`, and ensured `44x44px` mobile toolbar targets.
+- Updated 265 product-brand keys across all 14 `internal/web/translation/*.json` bundles while preserving `pages.sponsors.intro` and `pages.sponsors.yourBrandText` attributed to upstream `3X-UI` sponsors.
+- Added `frontend/src/test/firehawk-branding.test.tsx` and updated contract assertions in `document-lang.test.tsx`, `log-parse.test.ts`, `overview-global-range.test.tsx`, and `internal/web/service/wechat/report_test.go`.
+
 ## Upstream Attribution
 
 Original copyright notices and license headers are preserved verbatim throughout the codebase. No upstream authorship or copyright claim has been altered.

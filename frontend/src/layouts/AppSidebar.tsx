@@ -13,7 +13,6 @@ import {
   DatabaseOutlined,
   DesktopOutlined,
   DiscordOutlined,
-  GithubOutlined,
   HeartOutlined,
   LogoutOutlined,
   MailOutlined,
@@ -32,8 +31,10 @@ import {
 } from '@ant-design/icons';
 
 import { endPanelSession } from '@/api/inboundInvalidation';
+import firehawkMark from '@/assets/firehawk-mark.png';
 import { HttpUtil } from '@/utils';
-import { formatPanelVersion } from '@/lib/panel-version';
+import { formatPanelVersion, getFirehawkVersionInfo } from '@/lib/panel-version';
+import { getLanguageDirection } from '@/i18n/react';
 import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
 import type { ThemeMode } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
@@ -46,7 +47,7 @@ const DONATE_URL = 'https://donate.sanaei.dev/';
 // Mac glyph to the Linux and Windows operators who are most of this panel's.
 const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 const DOCS_URL = 'https://docs.sanaei.dev/';
-const REPO_URL = 'https://github.com/MHSanaei/3x-ui';
+const TELEGRAM_URL = 'https://t.me/Firehawkvpn';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;
 const SIDER_WIDTH = 220;
@@ -84,20 +85,26 @@ function DocsButton({ ariaLabel }: { ariaLabel: string }) {
   );
 }
 
-function VersionBadge({ version, collapsed }: { version: string; collapsed?: boolean }) {
-  if (!version) return null;
-  const label = formatPanelVersion(version);
+function VersionBadge({ collapsed }: { collapsed?: boolean }) {
+  const info = getFirehawkVersionInfo();
+  const productLabel = formatPanelVersion(info.productVersion);
+  const coreLabel = formatPanelVersion(info.coreVersion);
+  const fullLabel = `${info.productName} ${productLabel} · Core ${coreLabel}`;
   return (
     <a
-      href={REPO_URL}
+      href={TELEGRAM_URL}
       target="_blank"
       rel="noopener noreferrer"
       className="sider-version"
-      aria-label={`GitHub ${label}`}
-      title={label}
+      aria-label={`${fullLabel} - Telegram`}
+      title={fullLabel}
     >
-      <GithubOutlined aria-hidden />
-      {!collapsed && <span className="sider-version-text">{label}</span>}
+      <TelegramFilled aria-hidden />
+      {!collapsed && (
+        <span className="sider-version-text">
+          {productLabel} · Core {coreLabel}
+        </span>
+      )}
     </a>
   );
 }
@@ -160,7 +167,8 @@ export interface AppSidebarProps {
 }
 
 export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = getLanguageDirection(i18n.language) === 'rtl';
   const { mode, isDark, isUltra, cycleTheme: advanceTheme } = useTheme();
   const { open: openCommandPalette } = useCommandPalette();
   const navigate = useNavigate();
@@ -199,7 +207,6 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
   }, [updateHovered]);
 
   const currentTheme: 'light' | 'dark' = isDark ? 'dark' : 'light';
-  const panelVersion = window.X_UI_CUR_VER || '';
 
   const tabs = useMemo<{ key: string; icon: ComponentType; title: string }[]>(
     () => [
@@ -391,7 +398,14 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? '3X' : '3X-UI'}</span>
+            <img
+              src={firehawkMark}
+              alt="Firehawk VPN"
+              width={28}
+              height={28}
+              className="brand-logo"
+            />
+            {!railCollapsed && <span className="brand-text">Firehawk</span>}
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
@@ -422,7 +436,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           title={
             railCollapsed ? t('commandPalette.title') || 'Command Palette (Ctrl + K)' : undefined
           }
-          placement="right"
+          placement={isRtl ? 'left' : 'right'}
         >
           <button
             type="button"
@@ -463,12 +477,12 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           onClick={onMenuClick}
         />
         <div className="sider-footer">
-          <VersionBadge version={panelVersion} collapsed={railCollapsed} />
+          <VersionBadge collapsed={railCollapsed} />
         </div>
       </Layout.Sider>
 
       <Drawer
-        placement="left"
+        placement={isRtl ? 'right' : 'left'}
         closable={false}
         open={drawerOpen}
         rootClassName={currentTheme}
@@ -482,7 +496,14 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">3X-UI</span>
+            <img
+              src={firehawkMark}
+              alt="Firehawk VPN"
+              width={26}
+              height={26}
+              className="brand-logo"
+            />
+            <span className="drawer-brand">Firehawk VPN</span>
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
@@ -549,7 +570,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           }}
         />
         <div className="drawer-footer">
-          <VersionBadge version={panelVersion} />
+          <VersionBadge />
         </div>
       </Drawer>
 

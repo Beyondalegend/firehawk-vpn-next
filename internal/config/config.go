@@ -16,6 +16,12 @@ import (
 //go:embed version
 var version string
 
+//go:embed product_version
+var productVersion string
+
+//go:embed foundation_commit
+var foundationCommit string
+
 //go:embed name
 var name string
 
@@ -51,6 +57,26 @@ func GetBaseVersion() string {
 // GetName returns the name of the Firehawk VPN application.
 func GetName() string {
 	return strings.TrimSpace(name)
+}
+
+// GetProductName returns the customer-facing product brand name.
+func GetProductName() string {
+	return "Firehawk VPN"
+}
+
+// GetProductVersion returns the Firehawk VPN product release version (e.g. "2.0.0-dev").
+func GetProductVersion() string {
+	return strings.TrimSpace(productVersion)
+}
+
+// GetFoundationVersion returns the upstream 3x-ui core foundation version (e.g. "3.12.0").
+func GetFoundationVersion() string {
+	return GetBaseVersion()
+}
+
+// GetFoundationCommit returns the upstream 3x-ui core commit hash prefix (e.g. "3aea3db9").
+func GetFoundationCommit() string {
+	return strings.TrimSpace(foundationCommit)
 }
 
 // GetBuildCommit returns the short git commit this binary was built from, or an

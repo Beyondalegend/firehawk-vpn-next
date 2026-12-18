@@ -58,7 +58,7 @@ func NewHandler(router http.Handler) http.Handler {
 		if err != nil {
 			return nil
 		}
-		s := sdk.NewServer(&sdk.Implementation{Name: "3x-ui", Version: config.GetPanelVersion()},
+		s := sdk.NewServer(&sdk.Implementation{Name: "firehawk-vpn", Version: config.GetPanelVersion()},
 			&sdk.ServerOptions{
 				Instructions: serverInstructions,
 				SchemaCache:  schemaCache,

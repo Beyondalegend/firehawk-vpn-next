@@ -25,7 +25,7 @@ interface SubHeroProps {
 
 const STATUS_TAGS: Record<SubStatus, { color: string; label: string }> = {
   active: { color: 'green', label: 'subscription.active' },
-  unlimited: { color: 'purple', label: 'subscription.unlimited' },
+  unlimited: { color: 'gold', label: 'subscription.unlimited' },
   expired: { color: 'red', label: 'subscription.expired' },
   depleted: { color: 'red', label: 'subscription.depleted' },
   disabled: { color: 'red', label: 'subscription.inactive' },

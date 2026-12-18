@@ -28,7 +28,9 @@ import { HttpUtil, LanguageManager } from '@/utils';
 import { FormField, rhfZodValidate } from '@/components/form/rhf';
 import { setMessageInstance } from '@/utils/messageBus';
 import SponsorSlot from '@/components/sponsor/SponsorSlot';
+import firehawkCrest from '@/assets/firehawk-crest.png';
 import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
+import { getLanguageDirection } from '@/i18n/react';
 import { LoginFormSchema, TwoFactorCodeSchema, type LoginFormValues } from '@/schemas/login';
 import './LoginPage.css';
 
@@ -121,10 +123,13 @@ export default function LoginPage() {
     );
   const themeLabel = `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`;
 
+  const direction = getLanguageDirection(lang);
+  const popoverPlacement = direction === 'rtl' ? 'bottomLeft' : 'bottomRight';
+
   return (
-    <ConfigProvider theme={antdThemeConfig}>
+    <ConfigProvider theme={antdThemeConfig} direction={direction}>
       {messageContextHolder}
-      <Layout className={pageClass}>
+      <Layout className={pageClass} dir={direction}>
         <Layout.Content className="login-content">
           <div className="login-toolbar">
             <Button
@@ -139,7 +144,7 @@ export default function LoginPage() {
             />
             <Popover
               rootClassName={isDark ? 'dark' : 'light'}
-              placement="bottomRight"
+              placement={popoverPlacement}
               trigger="click"
               styles={{ content: { padding: 4 } }}
               content={
@@ -171,7 +176,15 @@ export default function LoginPage() {
             ) : (
               <div className="login-card">
                 <div className="brand">
-                  <span className="brand-name">3X-UI</span>
+                  <img
+                    src={firehawkCrest}
+                    alt="Firehawk VPN"
+                    width={64}
+                    height={64}
+                    className="brand-crest"
+                    fetchPriority="high"
+                  />
+                  <h1 className="brand-name">Firehawk VPN</h1>
                   <span className="brand-accent" aria-hidden="true" />
                 </div>
                 <h2 className="welcome">

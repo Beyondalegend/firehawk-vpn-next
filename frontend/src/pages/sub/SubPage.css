@@ -1,18 +1,19 @@
 .subscription-page {
-  --bg-page: #e6e8ec;
+  --bg-page: #f3f5f8;
   --bg-card: #ffffff;
+  --flame-bar: linear-gradient(90deg, #d91e18 0%, #ff6b00 55%, #ffd000 100%);
   min-height: 100vh;
   background: var(--bg-page);
 }
 
 .subscription-page.is-dark {
-  --bg-page: #1a1b1f;
-  --bg-card: #23252b;
+  --bg-page: #12151c;
+  --bg-card: #181c26;
 }
 
 .subscription-page.is-dark.is-ultra {
-  --bg-page: #000;
-  --bg-card: #101013;
+  --bg-page: #000000;
+  --bg-card: #0c0e13;
 }
 
 .subscription-page .ant-layout,
@@ -32,9 +33,21 @@
 }
 
 .subscription-page .sub-card {
-  border-radius: 12px;
+  position: relative;
+  border-radius: 14px;
   background: var(--bg-card);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px rgba(18, 21, 28, 0.06);
+  overflow: hidden;
+}
+
+.subscription-page .sub-card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 3px;
+  background: var(--flame-bar);
+  pointer-events: none;
 }
 
 .subscription-page.is-dark .sub-card {
@@ -103,11 +116,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 13px;
-  background: var(--ant-color-primary);
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
+  border-radius: 12px;
+  background: #12151c;
+  border: 1px solid rgba(255, 107, 0, 0.35);
+}
+
+.sub-brand-mark img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
 }
 
 .sub-brand-text {
@@ -139,10 +156,10 @@
   flex-shrink: 0;
 }
 
-.sub-toolbar-btn {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
+.sub-toolbar .sub-toolbar-btn.ant-btn {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
   border-radius: 50%;
   padding: 0;
 }

@@ -1,8 +1,16 @@
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { ConfigProvider } from 'antd';
 import type { ConfigProviderProps } from 'antd/es/config-provider';
 import type { Locale } from 'antd/es/locale';
+import i18next from 'i18next';
+
+const RTL_LANGUAGES = new Set(['fa-IR', 'ar-EG']);
+
+function resolveDirection(language: string | undefined): 'rtl' | 'ltr' {
+  return language && RTL_LANGUAGES.has(language) ? 'rtl' : 'ltr';
+}
 
 const antdLocaleLoaders: Record<string, () => Promise<{ default: Locale }>> = {
   'ar-EG': () => import('antd/es/locale/ar_EG'),
@@ -34,8 +42,26 @@ const FORM_CONFIG: ConfigProviderProps['form'] = {
 };
 
 export function AntdRootConfig({ children }: { children: ReactNode }) {
+  const [language, setLanguage] = useState<string>(() => i18next.language || 'en-US');
+  const [locale, setLocale] = useState<Locale | undefined>(() => antdLocale);
+
+  useEffect(() => {
+    const handleChange = (lng: string) => {
+      setLanguage(lng);
+      void loadAntdLocale(lng).then(() => {
+        setLocale(antdLocale);
+      });
+    };
+    i18next.on('languageChanged', handleChange);
+    return () => {
+      i18next.off('languageChanged', handleChange);
+    };
+  }, []);
+
+  const direction = resolveDirection(language);
+
   return (
-    <ConfigProvider locale={antdLocale} form={FORM_CONFIG}>
+    <ConfigProvider locale={locale} direction={direction} form={FORM_CONFIG}>
       {children}
     </ConfigProvider>
   );

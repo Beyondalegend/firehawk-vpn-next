@@ -26,6 +26,22 @@ export function formatPanelVersion(version: string | undefined | null): string {
   return /^\d/.test(normalized) ? `v${normalized}` : v;
 }
 
+export interface FirehawkVersionInfo {
+  productName: string;
+  productVersion: string;
+  coreVersion: string;
+  coreCommit: string;
+}
+
+export function getFirehawkVersionInfo(): FirehawkVersionInfo {
+  return {
+    productName: window.FIREHAWK_PRODUCT_NAME || 'Firehawk VPN',
+    productVersion: window.FIREHAWK_VER || '2.0.0-dev',
+    coreVersion: window.FIREHAWK_CORE_VER || window.X_UI_CUR_VER || '3.12.0',
+    coreCommit: window.FIREHAWK_CORE_COMMIT || '3aea3db9',
+  };
+}
+
 export function isPanelUpdateAvailable(latest: string, current: string): boolean {
   if (!latest || !current) return false;
   // A dev+<sha> label and a release tag sit on different channels and carry no

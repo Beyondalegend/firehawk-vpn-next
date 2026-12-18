@@ -165,7 +165,7 @@
       "xrayUpdates": "Aktualizácie Xray",
       "xraySwitchClickDesk": "Verziu vyberajte opatrne. Staršie verzie nemusia podporovať aktuálnu konfiguráciu.",
       "updatePanel": "Aktualizovať panel",
-      "panelUpdateDesc": "Aktualizuje sa samotný 3X-UI na najnovšie vydanie a reštartuje sa služba panelu.",
+      "panelUpdateDesc": "Aktualizuje sa samotný Firehawk VPN na najnovšie vydanie a reštartuje sa služba panelu.",
       "currentPanelVersion": "Aktuálna verzia panelu",
       "latestPanelVersion": "Najnovšia verzia panelu",
       "panelUpToDate": "Panel je aktuálny",
@@ -230,10 +230,10 @@
       "xraySwitchVersionDialogDesc": "Verzia Xray sa zmení na #version#.",
       "xraySwitchVersionPopover": "Xray bol úspešne aktualizovaný",
       "panelUpdateDialog": "Naozaj chcete aktualizovať panel?",
-      "panelUpdateDialogDesc": "3X-UI sa aktualizuje na #version# a reštartuje sa služba panelu.",
+      "panelUpdateDialogDesc": "Firehawk VPN sa aktualizuje na #version# a reštartuje sa služba panelu.",
       "panelUpdateStartedPopover": "Aktualizácia panelu sa začala",
       "panelUpdateFailedTitle": "Aktualizácia panelu zlyhala",
-      "panelUpdateFailedDesc": "Aktualizácia sa nedokončila úspešne. Skontrolujte záznamy servera alebo spustite príkaz 'x-ui update'.",
+      "panelUpdateFailedDesc": "Aktualizácia sa nedokončila úspešne. Skontrolujte záznamy servera alebo spustite príkaz 'firehawk-vpn update'.",
       "panelUpdateUnknownTitle": "Nepodarilo sa potvrdiť dokončenie aktualizácie",
       "panelUpdateUnknownDesc": "Panel neoznámil výsledok včas. Obnovte stránku a skontrolujte aktuálnu verziu alebo si pozrite záznamy servera.",
       "geofileUpdateDialog": "Naozaj chcete aktualizovať geodáta?",
@@ -988,7 +988,7 @@
       "unblockHwidConfirm": "Znova povoliť tomuto zariadeniu získanie tohto odberu?",
       "hwidBlockHint": "Blokovanie zariadení platí pre tento odber aj pri limite HWID 0. Vymazanie zoznamu blokovanie zachová.",
       "clearHwidsConfirm": "Odstrániť všetky neblokované zariadenia? Pri ďalšom načítaní odberu sa znova zaregistrujú. Blokované zariadenia zostanú blokované.",
-      "limitIpFail2banMissing": "Fail2ban nie je nainštalovaný, preto nemožno vynútiť limit IP adries. Na zapnutie tejto možnosti nainštalujte Fail2ban z ponuky príkazu x-ui.",
+      "limitIpFail2banMissing": "Fail2ban nie je nainštalovaný, preto nemožno vynútiť limit IP adries. Na zapnutie tejto možnosti nainštalujte Fail2ban z ponuky príkazu firehawk-vpn.",
       "limitIpFail2banWindows": "Fail2ban nie je vo Windows dostupný, preto nemožno vynútiť limit IP adries.",
       "limitIpDisabled": "Funkcia limitu IP adries je na tomto serveri vypnutá.",
       "password": "Heslo",
@@ -1705,7 +1705,7 @@
       "subAnnounce": "Oznámenie",
       "subAnnounceDesc": "Text oznámenia vo VPN klientovi. Podporuje premenné identity klienta: {{EMAIL}}, {{ID}}, {{SHORT_ID}}, {{SUB_ID}}, {{TELEGRAM_ID}}.",
       "subThemeDir": "Priečinok vzhľadu odberu",
-      "subThemeDirDesc": "Absolútna cesta k priečinku s vlastnou šablónou klientskej stránky index.html/sub.html (napr. /etc/3x-ui/sub_templates/my-theme/). Prázdne pole použije predvolenú stránku.",
+      "subThemeDirDesc": "Absolútna cesta k priečinku s vlastnou šablónou klientskej stránky index.html/sub.html (napr. /etc/firehawk-vpn/sub_templates/my-theme/). Prázdne pole použije predvolenú stránku.",
       "subThemeDirDocs": "Návod na šablóny ↗",
       "subEnableRouting": "Zapnúť smerovanie",
       "happLinkEnable": "Šifrované odkazy na odber",
@@ -2926,7 +2926,7 @@
       "report": "🕰 Plánované správy: {{ .RunTime }}\r\n",
       "datetime": "⏰ Dátum a čas: {{ .DateTime }}\r\n",
       "hostname": "💻 Hostiteľ: {{ .Hostname }}\r\n",
-      "version": "🚀 Verzia 3X-UI: {{ .Version }}\r\n",
+      "version": "🚀 Verzia Firehawk VPN: {{ .Version }}\r\n",
       "xrayVersion": "📡 Verzia Xray: {{ .XrayVersion }}\r\n",
       "ipv6": "🌐 IPv6: {{ .IPv6 }}\r\n",
       "ipv4": "🌐 IPv4: {{ .IPv4 }}\r\n",
@@ -3151,10 +3151,10 @@
   },
   "discord": {
     "test": {
-      "title": "Skúška upozornení Discordu v 3x-ui",
+      "title": "Skúška upozornení Discordu v Firehawk VPN",
       "body": "Toto je skúšobné upozornenie na overenie správneho nastavenia upozornení Discordu."
     },
-    "footer": "Panel 3x-ui",
+    "footer": "Panel Firehawk VPN",
     "fields": {
       "panelVersion": "Verzia panelu",
       "xrayCore": "Jadro Xray",
@@ -3189,13 +3189,13 @@
       "loginFailed": "Neúspešné prihlásenie"
     },
     "report": {
-      "title": "📊 Správa o stave 3x-ui",
+      "title": "📊 Správa o stave Firehawk VPN",
       "summary": "Pravidelná správa o stave servera a proxy **{{ .Host }}**",
-      "footer": "Plánovaná správa 3x-ui • Plán: {{ .RunTime }}"
+      "footer": "Plánovaná správa Firehawk VPN • Plán: {{ .RunTime }}"
     },
     "commands": {
-      "helpTitle": "🤖 Príkazy Discord bota 3x-ui",
-      "helpDescription": "Dostupné príkazy na sledovanie a správu servera 3x-ui:",
+      "helpTitle": "🤖 Príkazy Discord bota Firehawk VPN",
+      "helpDescription": "Dostupné príkazy na sledovanie a správu servera Firehawk VPN:",
       "helpStatus": "Zobraziť záťaž systému, RAM, CPU, spojenia a pripojených používateľov",
       "helpReport": "Vytvoriť úplnú správu o stave, prípadne aj so zálohou databázy",
       "helpBackup": "Okamžite poslať súbor so zálohou databázy",
@@ -3203,10 +3203,10 @@
       "helpInbounds": "Zobraziť všetky nastavené vstupy s portmi a štatistikami klientov",
       "helpRestart": "Reštartovať jadro Xray",
       "helpHelp": "Zobraziť tento zoznam dostupných príkazov",
-      "statusTitle": "⚡ Stav servera 3x-ui",
+      "statusTitle": "⚡ Stav servera Firehawk VPN",
       "statusDescription": "Aktuálne prevádzkové údaje pre **{{ .Host }}**",
       "backupTitle": "🗄️ Záloha databázy",
-      "backupDescription": "Záloha 3x-ui vytvorená o `{{ .Time }}`",
+      "backupDescription": "Záloha Firehawk VPN vytvorená o `{{ .Time }}`",
       "backupUnavailable": "❌ Služba zálohovania nie je dostupná",
       "backupFailed": "❌ Nepodarilo sa načítať zálohu databázy: {{ .Error }}",
       "usageHint": "⚠️ Použitie: `!usage <email>` alebo `/usage <email>`",
@@ -3256,14 +3256,14 @@
   },
   "wechat": {
     "test": {
-      "title": "Test oznámení WeChat z 3x-ui",
-      "body": "Toto je skúšobné oznámenie z 3x-ui. Neobsahuje súbory databázy ani konfigurácie."
+      "title": "Test oznámení WeChat z Firehawk VPN",
+      "body": "Toto je skúšobné oznámenie z Firehawk VPN. Neobsahuje súbory databázy ani konfigurácie."
     },
     "report": {
-      "title": "Správa o stave 3x-ui",
+      "title": "Správa o stave Firehawk VPN",
       "counts": "Celkom: {{ .Total }} | Zakázané: {{ .Disabled }} | Platnosť skončila: {{ .Expired }} | Vyčerpané: {{ .Depleted }}",
-      "trafficUsed": "Použitý prenos 3x-ui",
-      "trafficRemaining": "Zostávajúci prenos 3x-ui",
+      "trafficUsed": "Použitý prenos Firehawk VPN",
+      "trafficRemaining": "Zostávajúci prenos Firehawk VPN",
       "trafficQuotaUnset": "Limit nie je nastavený"
     }
   },

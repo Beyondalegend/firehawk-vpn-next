@@ -90,7 +90,16 @@ func pwaHeadInjection(basePath, pageName string) []byte {
 	}
 
 	basePath = normalizeWebBasePath(basePath)
-	return []byte(`<link rel="manifest" href="` + htmlpkg.EscapeString(basePath+"manifest.webmanifest") + `"><script data-cfasync="false" defer src="` + htmlpkg.EscapeString(basePath+"pwa-register.js") + `"></script>`)
+	icon32 := htmlpkg.EscapeString(basePath + "icons/firehawk-32.png")
+	icon192 := htmlpkg.EscapeString(basePath + "icons/firehawk-192.png")
+	manifest := htmlpkg.EscapeString(basePath + "manifest.webmanifest")
+	register := htmlpkg.EscapeString(basePath + "pwa-register.js")
+	return []byte(
+		`<link rel="icon" type="image/png" sizes="32x32" href="` + icon32 + `">` +
+			`<link rel="apple-touch-icon" sizes="192x192" href="` + icon192 + `">` +
+			`<link rel="manifest" href="` + manifest + `">` +
+			`<script data-cfasync="false" defer src="` + register + `"></script>`,
+	)
 }
 
 func serveDistPage(c *gin.Context, name string) {
@@ -135,8 +144,16 @@ func serveDistPage(c *gin.Context, name string) {
 	script := `<script data-cfasync="false"` + nonceAttr + `>window.X_UI_BASE_PATH="` + escapedBase + `"`
 	if name != "login.html" {
 		escapedVer := jsEscape.Replace(config.GetPanelVersion())
+		escapedProduct := jsEscape.Replace(config.GetProductName())
+		escapedProductVer := jsEscape.Replace(config.GetProductVersion())
+		escapedCoreVer := jsEscape.Replace(config.GetFoundationVersion())
+		escapedCoreCommit := jsEscape.Replace(config.GetFoundationCommit())
 		script += `;window.X_UI_CUR_VER="` + escapedVer + `"`
 		script += `;window.X_UI_DB_TYPE="` + config.GetDBKind() + `"`
+		script += `;window.FIREHAWK_PRODUCT_NAME="` + escapedProduct + `"`
+		script += `;window.FIREHAWK_VER="` + escapedProductVer + `"`
+		script += `;window.FIREHAWK_CORE_VER="` + escapedCoreVer + `"`
+		script += `;window.FIREHAWK_CORE_COMMIT="` + escapedCoreCommit + `"`
 	}
 	script += `;</script>`
 	inject := []byte(script)

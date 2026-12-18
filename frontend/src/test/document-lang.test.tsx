@@ -11,14 +11,14 @@ describe('readyI18n page language', () => {
   });
 
   it.each([
-    ['panel', 'lang', 'en-US'],
-    ['panel', 'lang', 'fa-IR'],
-    ['panel', 'lang', 'ar-EG'],
-    ['subscription', 'subLang', 'fa-IR'],
-    ['subscription', 'subLang', 'zh-TW'],
+    ['panel', 'lang', 'en-US', 'ltr'],
+    ['panel', 'lang', 'fa-IR', 'rtl'],
+    ['panel', 'lang', 'ar-EG', 'rtl'],
+    ['subscription', 'subLang', 'fa-IR', 'rtl'],
+    ['subscription', 'subLang', 'zh-TW', 'ltr'],
   ] as const)(
-    'sets the %s document language for %s=%s without setting direction',
-    async (scope, cookie, locale) => {
+    'sets the %s document language and direction for %s=%s',
+    async (scope, cookie, locale, expectedDir) => {
       vi.resetModules();
       document.cookie = `${cookie}=${locale}; path=/`;
       const { readyI18n } = await import('@/i18n/react');
@@ -26,7 +26,7 @@ describe('readyI18n page language', () => {
       await readyI18n(scope);
 
       expect(document.documentElement.lang).toBe(locale);
-      expect(document.documentElement.hasAttribute('dir')).toBe(false);
+      expect(document.documentElement.dir).toBe(expectedDir);
     },
   );
 

@@ -1,39 +1,39 @@
 {
-  "name": "3x-ui",
-  "short_name": "3x-ui",
+  "name": "Firehawk VPN",
+  "short_name": "Firehawk",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#1677ff",
+  "background_color": "#12151c",
+  "theme_color": "#ff6b00",
   "icons": [
     {
-      "src": "icons/3x-ui-16.png",
+      "src": "icons/firehawk-16.png",
       "sizes": "16x16",
       "type": "image/png"
     },
     {
-      "src": "icons/3x-ui-24.png",
+      "src": "icons/firehawk-24.png",
       "sizes": "24x24",
       "type": "image/png"
     },
     {
-      "src": "icons/3x-ui-32.png",
+      "src": "icons/firehawk-32.png",
       "sizes": "32x32",
       "type": "image/png"
     },
     {
-      "src": "icons/3x-ui-64.png",
+      "src": "icons/firehawk-64.png",
       "sizes": "64x64",
       "type": "image/png"
     },
     {
-      "src": "icons/3x-ui-192.png",
+      "src": "icons/firehawk-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "icons/3x-ui-512.png",
+      "src": "icons/firehawk-512.png",
       "sizes": "512x512",
       "type": "image/png"
     }

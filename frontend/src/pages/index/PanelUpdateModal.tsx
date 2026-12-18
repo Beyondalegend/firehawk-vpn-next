@@ -164,14 +164,16 @@ export default function PanelUpdateModal({
 
         <div className="version-list">
           <div className="version-list-item">
-            <span>
-              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
-            </span>
+            <span>{window.FIREHAWK_PRODUCT_NAME || 'Firehawk VPN'}</span>
+            <Tag color="orange">{formatPanelVersion(window.FIREHAWK_VER || '2.0.0-dev')}</Tag>
+          </div>
+          <div className="version-list-item">
+            <span>{isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}</span>
             {isDev ? (
               <Tag color="green">{info.currentCommit || '?'}</Tag>
             ) : (
               <Tag color="green">
-                {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
+                {`${formatPanelVersion(window.FIREHAWK_CORE_VER || window.X_UI_CUR_VER || info.currentVersion) || '?'} · ${window.FIREHAWK_CORE_COMMIT || '3aea3db9'}`}
               </Tag>
             )}
           </div>
@@ -180,7 +182,7 @@ export default function PanelUpdateModal({
               <span>
                 {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
               </span>
-              <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
+              <Tag color="gold">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
             </div>
           ) : (
             <div className="version-list-item">

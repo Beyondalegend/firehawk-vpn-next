@@ -54,6 +54,18 @@ func TestFirehawkDefaults(t *testing.T) {
 	if got := GetName(); got != "firehawk-vpn" {
 		t.Errorf("GetName() = %q, want firehawk-vpn", got)
 	}
+	if got := GetProductName(); got != "Firehawk VPN" {
+		t.Errorf("GetProductName() = %q, want Firehawk VPN", got)
+	}
+	if got := GetProductVersion(); got != "2.0.0-dev" {
+		t.Errorf("GetProductVersion() = %q, want 2.0.0-dev", got)
+	}
+	if got := GetFoundationVersion(); got != "3.12.0" {
+		t.Errorf("GetFoundationVersion() = %q, want 3.12.0", got)
+	}
+	if got := GetFoundationCommit(); got != "3aea3db9" {
+		t.Errorf("GetFoundationCommit() = %q, want 3aea3db9", got)
+	}
 	if got := GetNodeTokenKeyEnv(); got != "FIREHAWK_NODE_TOKEN_KEY" {
 		t.Errorf("GetNodeTokenKeyEnv() = %q, want FIREHAWK_NODE_TOKEN_KEY", got)
 	}

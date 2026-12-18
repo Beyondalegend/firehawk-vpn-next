@@ -7,10 +7,11 @@ import {
   MoonOutlined,
   SunOutlined,
   TranslationOutlined,
-  WifiOutlined,
 } from '@ant-design/icons';
 
+import firehawkMark from '@/assets/firehawk-mark.png';
 import { LanguageManager } from '@/utils';
+import { getLanguageDirection } from '@/i18n/react';
 import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTheme';
 
 interface SubHeaderProps {
@@ -57,13 +58,13 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
       <MoonFilled aria-hidden />
     );
   const themeLabel = `${t('menu.theme')}: ${t(themeModeKey(mode, isUltra))}`;
-  const initial = Array.from(title)[0]?.toUpperCase();
+  const popoverPlacement = getLanguageDirection(lang) === 'rtl' ? 'bottomLeft' : 'bottomRight';
 
   return (
     <header className="sub-header">
       <div className="sub-brand">
-        <span className="sub-brand-mark" aria-hidden="true">
-          {initial ?? <WifiOutlined aria-hidden />}
+        <span className="sub-brand-mark">
+          <img src={firehawkMark} alt="Firehawk VPN" width={36} height={36} />
         </span>
         <div className="sub-brand-text">
           <div className="sub-brand-title" dir="auto">
@@ -87,7 +88,7 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
         />
         <Popover
           rootClassName={isDark ? 'dark' : 'light'}
-          placement="bottomRight"
+          placement={popoverPlacement}
           trigger="click"
           styles={{ content: { padding: 4 } }}
           content={

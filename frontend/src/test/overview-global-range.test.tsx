@@ -28,7 +28,7 @@ vi.mock('@/utils', async (importOriginal) => {
   return { ...original, HttpUtil: { get, post: vi.fn().mockResolvedValue({ success: false }) } };
 });
 
-const key = '3x-ui:overview-range:/test/';
+const key = 'firehawk-vpn:overview-range:/test/';
 const rangeControl = () => screen.getByRole('combobox', { name: 'Time range' });
 const historyRequests = () =>
   get.mock.calls
@@ -104,7 +104,7 @@ it.each([5, 30, 60, 360, 720])(
 
 it.each([null, '2', '90', 'bad'])('uses the live range for %s', async (saved) => {
   if (saved !== null) window.localStorage.setItem(key, saved);
-  window.localStorage.setItem('3x-ui:overview-range:/another-panel/', '720');
+  window.localStorage.setItem('firehawk-vpn:overview-range:/another-panel/', '720');
   renderWithProviders(<IndexPage />);
   expect(rangeControl()).toBeTruthy();
   await waitFor(() => expect(historyRequests()).toContain('/panel/api/server/history/cpu/2'));
