@@ -49,8 +49,8 @@ func setupDepletionCoreFixture(t *testing.T, email string) (*model.Inbound, *xra
 		sessionDropCoveredGen.Store(oldCov)
 	})
 
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

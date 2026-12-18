@@ -25,8 +25,8 @@ func TestPostgresPendingRestoreRetriesBeforeServing(t *testing.T) {
 	}
 	t.Cleanup(cleanup)
 	logger.InitLogger(logging.ERROR)
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
-	dbtest.InitDB(t, filepath.Join(config.GetDBFolderPath(), "x-ui.db"))
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
+	dbtest.InitDB(t, filepath.Join(config.GetDBFolderPath(), "firehawk.db"))
 	db := database.GetDB()
 	lease, err := database.AcquireConfiguredMaintenance(t.Context(), true)
 	if err != nil {
@@ -39,7 +39,7 @@ func TestPostgresPendingRestoreRetriesBeforeServing(t *testing.T) {
 	if err := lease.Close(); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	wait, cancel := context.WithTimeout(t.Context(), database.MaintenanceWait)
 	defer cancel()
 	if shared, err := database.AcquireConfiguredMaintenance(wait, false); !errors.Is(err, database.ErrPostgresRestorePending) {

@@ -25,8 +25,8 @@ func newHostTestDB(t *testing.T) {
 	xuilogger.InitLogger(logging.ERROR)
 	gin.SetMode(gin.TestMode)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "firehawk.db"))
 }
 
 type hostEnvelope struct {

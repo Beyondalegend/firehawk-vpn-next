@@ -17,8 +17,8 @@ import (
 )
 
 func TestSQLiteMembershipTriggerBulkCost(t *testing.T) {
-	if os.Getenv("XUI_SQLITE_MEMBERSHIP_COST") != "1" || os.Getenv("XUI_DB_TYPE") == "postgres" {
-		t.Skip("set XUI_SQLITE_MEMBERSHIP_COST=1 on SQLite to measure the bulk trigger cost")
+	if os.Getenv("FIREHAWK_SQLITE_MEMBERSHIP_COST") != "1" || os.Getenv("FIREHAWK_DB_TYPE") == "postgres" {
+		t.Skip("set FIREHAWK_SQLITE_MEMBERSHIP_COST=1 on SQLite to measure the bulk trigger cost")
 	}
 	path := filepath.Join(t.TempDir(), "membership-cost.db")
 	dbtest.InitDB(t, path)

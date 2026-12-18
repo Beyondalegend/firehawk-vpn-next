@@ -76,7 +76,7 @@ var defaultValueMap = map[string]string{
 	"nodeMtlsClientKeyPem":        "",
 	"nodeMtlsClientCertSha256":    "",
 	"nodeMtlsClientCAPem":         "",
-	"webBasePath":                 normalizeBasePath(getEnv("XUI_INIT_WEB_BASE_PATH", "/")),
+	"webBasePath":                 normalizeBasePath(getEnv("FIREHAWK_INIT_WEB_BASE_PATH", "/")),
 	"sessionMaxAge":               "360",
 	"publicIpRefreshMinutes":      "5",
 	"publicIpv6Detect":            "true",
@@ -801,7 +801,7 @@ func (s *SettingService) GetPort() (int, error) {
 }
 
 // GetListenPort returns the port the panel actually listens on: a valid
-// XUI_PORT overrides the stored webPort.
+// FIREHAWK_PORT overrides the stored webPort.
 func (s *SettingService) GetListenPort() (int, error) {
 	if port, configured, err := config.GetPortOverride(); configured && err == nil {
 		return port, nil

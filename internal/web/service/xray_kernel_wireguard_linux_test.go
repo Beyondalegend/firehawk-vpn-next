@@ -41,8 +41,8 @@ func TestManagedKernelWireGuardOutboundLifecycle(t *testing.T) {
 
 	setupConflictDB(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	t.Cleanup(func() {
 		if t.Failed() {
 			for _, name := range []string{"peer.log", "managed.log"} {

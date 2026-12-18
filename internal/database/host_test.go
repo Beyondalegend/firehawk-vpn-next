@@ -47,8 +47,8 @@ func TestHostAutoMigrateCreatesColumns(t *testing.T) {
 
 // TestHostAutoMigrateCreatesColumns_Postgres is the dual-driver counterpart.
 func TestHostAutoMigrateCreatesColumns_Postgres(t *testing.T) {
-	if strings.TrimSpace(os.Getenv("XUI_DB_DSN")) == "" || os.Getenv("XUI_DB_TYPE") != "postgres" {
-		t.Skip("set XUI_DB_TYPE=postgres and XUI_DB_DSN to run the postgres schema test")
+	if strings.TrimSpace(os.Getenv("FIREHAWK_DB_DSN")) == "" || os.Getenv("FIREHAWK_DB_TYPE") != "postgres" {
+		t.Skip("set FIREHAWK_DB_TYPE=postgres and FIREHAWK_DB_DSN to run the postgres schema test")
 	}
 	if err := InitDB(""); err != nil {
 		t.Fatalf("InitDB: %v", err)

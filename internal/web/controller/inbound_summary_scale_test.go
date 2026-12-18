@@ -65,9 +65,9 @@ func TestAuthenticatedInboundSummaryScale(t *testing.T) {
 	}
 	fixtures := []fixture{{1000, false}, {1000, true}}
 	samples, warmups := 1, 1
-	contention := os.Getenv("XUI_SUMMARY_CONTENTION_TEST") == "1"
-	scaled := os.Getenv("XUI_SUMMARY_SCALE_TEST") == "1"
-	payloadDir := os.Getenv("XUI_SUMMARY_PAYLOAD_DIR")
+	contention := os.Getenv("FIREHAWK_SUMMARY_CONTENTION_TEST") == "1"
+	scaled := os.Getenv("FIREHAWK_SUMMARY_SCALE_TEST") == "1"
+	payloadDir := os.Getenv("FIREHAWK_SUMMARY_PAYLOAD_DIR")
 	if scaled {
 		fixtures = append(fixtures, fixture{10000, false}, fixture{54000, false}, fixture{108000, false})
 		samples, warmups = 31, 3
@@ -83,8 +83,8 @@ func TestAuthenticatedInboundSummaryScale(t *testing.T) {
 	} else if payloadDir != "" {
 		fixtures = []fixture{{54000, false}}
 	}
-	samples = summaryScaleSetting(t, "XUI_SUMMARY_SAMPLES", samples)
-	warmups = summaryScaleSetting(t, "XUI_SUMMARY_WARMUPS", warmups)
+	samples = summaryScaleSetting(t, "FIREHAWK_SUMMARY_SAMPLES", samples)
+	warmups = summaryScaleSetting(t, "FIREHAWK_SUMMARY_WARMUPS", warmups)
 	revision := summaryGitMetadata("rev-parse", "HEAD")
 	tracked := summaryGitMetadata("status", "--porcelain", "--untracked-files=no")
 	for _, f := range fixtures {
@@ -174,7 +174,7 @@ func TestAuthenticatedInboundSummaryScale(t *testing.T) {
 }
 
 func summaryGitMetadata(args ...string) string {
-	git := os.Getenv("XUI_SUMMARY_GIT")
+	git := os.Getenv("FIREHAWK_SUMMARY_GIT")
 	if git == "" {
 		git = "git"
 	}

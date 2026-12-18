@@ -29,10 +29,10 @@ func setupConflictDB(t *testing.T) {
 	portConflictLoggerOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
 
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	restoreSessionDrop := snapshotSessionDropState(t)
 	t.Cleanup(restoreSessionDrop)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	dbtest.InitDB(t, filepath.Join(dbDir, "firehawk.db"))
 }
 
 // snapshotSessionDropState keeps a test's cutoff requests inside that test.

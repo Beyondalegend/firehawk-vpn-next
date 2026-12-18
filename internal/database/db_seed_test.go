@@ -160,7 +160,7 @@ func TestSessionSecretRotatesOnceOnUpgrade(t *testing.T) {
 
 func TestSeedClientsFromInboundJSON_IsIdempotentAgainstExistingClients(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestSeedClientsFromInboundJSON_IsIdempotentAgainstExistingClients(t *testin
 
 func TestSeedClientsFromInboundJSON_KeepsTheManualSwitch(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}
@@ -263,7 +263,7 @@ func TestSeedClientsFromInboundJSON_KeepsTheManualSwitch(t *testing.T) {
 
 func TestNormalizeInboundClientSubId_FillsMissingAndPreservesExisting(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}
@@ -346,7 +346,7 @@ func TestNormalizeInboundClientSubId_FillsMissingAndPreservesExisting(t *testing
 
 func TestNormalizeSettingPaths_RepairsLegacyValues(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}

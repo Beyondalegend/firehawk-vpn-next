@@ -6932,7 +6932,7 @@ export const SCHEMAS: Record<string, unknown> = {
         "type": "array"
       },
       "installCommand": {
-        "example": "sudo /usr/local/x-ui/x-ui install-awg-kernel",
+        "example": "sudo /opt/firehawk-vpn/firehawk-vpn install-awg-kernel",
         "type": "string"
       },
       "ready": {

@@ -15,7 +15,7 @@ import (
 func TestUpdateHandlerKeepsFieldsTheBodyOmits(t *testing.T) {
 	const email = "partial-body@example.com"
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	db := database.GetDB()
 	ib := &model.Inbound{

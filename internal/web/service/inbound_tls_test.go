@@ -332,7 +332,7 @@ func TestAddInboundRefusesPushedFieldsThatReachThisHost(t *testing.T) {
 	if _, _, err := push.AddInbound(s3); err == nil || !strings.Contains(err.Error(), "may not set xdrive service") {
 		t.Fatalf("pushed S3 storage on this host's own port = %v, want refused by the push guard", err)
 	}
-	if _, _, err := (&InboundService{}).AddInbound(&model.Inbound{Enable: true, Listen: "env:XUI_DB_DSN", Port: 44403, Protocol: model.VLESS, Settings: `{"clients":[]}`}); err == nil || !strings.Contains(err.Error(), "env:") {
+	if _, _, err := (&InboundService{}).AddInbound(&model.Inbound{Enable: true, Listen: "env:FIREHAWK_DB_DSN", Port: 44403, Protocol: model.VLESS, Settings: `{"clients":[]}`}); err == nil || !strings.Contains(err.Error(), "env:") {
 		t.Fatalf("env: listen = %v, want refused for every caller", err)
 	}
 }
@@ -498,7 +498,7 @@ func TestEnabledTLSInboundRejectsMissingHostFilesBeforeStorage(t *testing.T) {
 
 func TestRejectedInboundTLSKeepsRealXrayServing(t *testing.T) {
 	setupConflictDB(t)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	process, _ := startBalancerTestXray(t, balancerTestConfig{outbounds: allBalancerTestOutbounds})
 	svc := &InboundService{FromNodeSync: true}
 	stream := `{"network":"tcp","security":"tls","tlsSettings":{"certificates":[{"certificateFile":"absent.crt","keyFile":"absent.key"}]}}`
@@ -527,7 +527,7 @@ func TestRejectedInboundTLSKeepsRealXrayServing(t *testing.T) {
 
 func TestInboundTLSHotReplacementUsesPreparedCredentials(t *testing.T) {
 	setupConflictDB(t)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	_, apiPort := startBalancerTestXray(t, balancerTestConfig{outbounds: allBalancerTestOutbounds})
 	api := &xray.XrayAPI{}
 	if err := api.Init(apiPort); err != nil {

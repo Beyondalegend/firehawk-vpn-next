@@ -12,7 +12,7 @@ import (
 
 func TestNodeMixedBulkDeleteRecreationAccounting(t *testing.T) {
 	bin := panelBinary(t)
-	old := os.Getenv("XUI_NODE_E2E_OLD_BINARY")
+	old := os.Getenv("FIREHAWK_NODE_E2E_OLD_BINARY")
 	if old == "" {
 		t.Skip("requires a baseline panel")
 	}

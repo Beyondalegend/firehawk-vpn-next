@@ -95,7 +95,7 @@ func TestStripClientFlows(t *testing.T) {
 func initFlowTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	return database.GetDB()
 }

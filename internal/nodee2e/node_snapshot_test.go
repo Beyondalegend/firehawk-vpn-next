@@ -27,7 +27,7 @@ import (
 
 func TestNodeSnapshotVersionCompatibility(t *testing.T) {
 	current := panelBinary(t)
-	old := os.Getenv("XUI_NODE_E2E_OLD_BINARY")
+	old := os.Getenv("FIREHAWK_NODE_E2E_OLD_BINARY")
 	for _, version := range []struct {
 		name         string
 		master, node string
@@ -40,7 +40,7 @@ func TestNodeSnapshotVersionCompatibility(t *testing.T) {
 	} {
 		t.Run(version.name, func(t *testing.T) {
 			if version.master == "" || version.node == "" {
-				t.Skip("set XUI_NODE_E2E_OLD_BINARY to a baseline panel binary")
+				t.Skip("set FIREHAWK_NODE_E2E_OLD_BINARY to a baseline panel binary")
 			}
 			t.Parallel()
 			master := newPanel(t, version.master, "master")

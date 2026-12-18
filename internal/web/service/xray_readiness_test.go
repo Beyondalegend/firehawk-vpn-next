@@ -35,8 +35,8 @@ func setupStageBReadinessFixture(t *testing.T, script string) (*XrayService, int
 	setupConflictDB(t)
 	resetXrayAdmissionGlobals(t)
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := (&SettingService{}).saveSetting("xrayTemplateConfig", minimalValidXrayTemplate); err != nil {
 		t.Fatal(err)
 	}

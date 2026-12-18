@@ -14,8 +14,8 @@ import (
 
 func TestNodeReplicaLifecycleRetiresDetachedManagedClients(t *testing.T) {
 	bin := panelBinary(t)
-	if os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
-		t.Skip("requires XUI_NODE_E2E_XRAY_BINARY")
+	if os.Getenv("FIREHAWK_NODE_E2E_XRAY_BINARY") == "" {
+		t.Skip("requires FIREHAWK_NODE_E2E_XRAY_BINARY")
 	}
 	master := newPanel(t, bin, "replica-master")
 	slave := newPanel(t, bin, "replica-slave")
@@ -182,7 +182,7 @@ func TestNodeReplicaLifecycleRetiresDetachedManagedClients(t *testing.T) {
 
 	// Mixed-version check when baseline binary is provided: unsupported legacy peer
 	// must quarantine as unsupported_peer without falling back to unbound delete or starving config sync.
-	old := os.Getenv("XUI_NODE_E2E_OLD_BINARY")
+	old := os.Getenv("FIREHAWK_NODE_E2E_OLD_BINARY")
 	if old == "" {
 		return
 	}

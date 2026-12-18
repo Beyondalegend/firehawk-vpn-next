@@ -60,11 +60,12 @@ race: dist-stub ## Go tests with the race detector (needs a C compiler)
 
 .PHONY: node-e2e
 # Two real panel processes (master + node); test-go only runs nodee2e as a skip.
-NODE_E2E_BIN = $(CURDIR)/.cache/node-e2e/x-ui$(shell go env GOEXE)
+BINARY ?= firehawk-vpn
+NODE_E2E_BIN = $(CURDIR)/.cache/node-e2e/$(BINARY)$(shell go env GOEXE)
 node-e2e: dist-stub ## Master+node sync end to end with two real panel processes
 	go build -o $(NODE_E2E_BIN) .
 	go build -o $(XRAY_E2E_BIN) github.com/xtls/xray-core/main
-	XUI_NODE_E2E_BINARY=$(NODE_E2E_BIN) XUI_NODE_E2E_XRAY_BINARY=$(XRAY_E2E_BIN) go test -count=1 -timeout 20m -v ./internal/nodee2e/
+	FIREHAWK_NODE_E2E_BINARY=$(NODE_E2E_BIN) FIREHAWK_NODE_E2E_XRAY_BINARY=$(XRAY_E2E_BIN) go test -count=1 -timeout 20m -v ./internal/nodee2e/
 
 .PHONY: xray-e2e
 # The core pinned in go.mod as a real child process; test-go only runs these as skips.
@@ -93,8 +94,13 @@ docs-openapi-check: ## Fail if the docs OpenAPI spec is not the panel's
 build-fe: ## Build the Vite bundles into internal/web/dist
 	cd $(FRONTEND) && npm run build
 
+.PHONY: build-bin
+build-bin: dist-stub ## Build the native firehawk-vpn Linux binary
+	CGO_ENABLED=1 go build -trimpath -o $(BINARY)$(shell go env GOEXE) .
+
 .PHONY: build
 build: build-fe ## Build the frontend then the Go binary
+	CGO_ENABLED=1 go build -trimpath -o $(BINARY)$(shell go env GOEXE) .
 	go build ./...
 
 .PHONY: build-storybook

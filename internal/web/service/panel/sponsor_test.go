@@ -104,7 +104,7 @@ func TestActiveSponsorsResolvesLogoAndSlots(t *testing.T) {
 
 func setupSponsorServer(t *testing.T, body string) *atomic.Int32 {
 	t.Helper()
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	dbtest.InitDB(t, config.GetDBPath())
 
 	var hits atomic.Int32
@@ -312,7 +312,7 @@ func TestGetSponsorsRejectsOversizeBody(t *testing.T) {
 
 func TestGetSponsorsDebugReadsLocalCheckout(t *testing.T) {
 	hits := setupSponsorServer(t, `{"sponsors":[]}`)
-	t.Setenv("XUI_DEBUG", "true")
+	t.Setenv("FIREHAWK_DEBUG", "true")
 	root := t.TempDir()
 	local := filepath.Join(root, "sponsors", "3X")
 	if err := os.MkdirAll(local, 0o700); err != nil {

@@ -55,7 +55,7 @@ func (p *panel) openDB(readOnly bool) (*gorm.DB, func()) {
 	if readOnly {
 		mode = "ro"
 	}
-	dialector := sqlite.Open("file:" + filepath.ToSlash(filepath.Join(p.dir, "db", "x-ui.db")) + "?mode=" + mode + "&_busy_timeout=1500")
+	dialector := sqlite.Open("file:" + filepath.ToSlash(filepath.Join(p.dir, "db", "firehawk.db")) + "?mode=" + mode + "&_busy_timeout=1500")
 	if p.pgDSN != "" {
 		dsn := p.pgDSN
 		if readOnly {

@@ -25,29 +25,29 @@ import (
 const scaleTargetSubId = "scale-target-sub"
 
 // setupScaleSubDB mirrors the service package's scale gating: Postgres via
-// XUI_DB_TYPE/XUI_DB_DSN, SQLite via XUI_SCALE_TEST=1, skip otherwise.
+// FIREHAWK_DB_TYPE/FIREHAWK_DB_DSN, SQLite via FIREHAWK_SCALE_TEST=1, skip otherwise.
 func setupScaleSubDB(t *testing.T) {
 	t.Helper()
 	xuilogger.InitLogger(logging.ERROR)
 
-	if os.Getenv("XUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XUI_DB_DSN")) != "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("FIREHAWK_DB_DSN")) != "" {
 		if err := database.InitDB(""); err != nil {
 			t.Fatalf("InitDB(postgres): %v", err)
 		}
 		t.Cleanup(func() { _ = database.CloseDB() })
 		return
 	}
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("XUI_SCALE_TEST"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_TEST"))) {
 	case "1", "true", "yes":
 		dbtest.InitDB(t, filepath.Join(t.TempDir(), "scale.db"))
 		return
 	}
-	t.Skip("set XUI_SCALE_TEST=1 (sqlite) or XUI_DB_TYPE=postgres + XUI_DB_DSN (postgres) to run the scale benchmark")
+	t.Skip("set FIREHAWK_SCALE_TEST=1 (sqlite) or FIREHAWK_DB_TYPE=postgres + FIREHAWK_DB_DSN (postgres) to run the scale benchmark")
 }
 
 func scaleSubSizes(t *testing.T, def ...int) []int {
 	t.Helper()
-	raw := strings.TrimSpace(os.Getenv("XUI_SCALE_SIZES"))
+	raw := strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_SIZES"))
 	if raw == "" {
 		return def
 	}
@@ -59,7 +59,7 @@ func scaleSubSizes(t *testing.T, def ...int) []int {
 		}
 		n, err := strconv.Atoi(part)
 		if err != nil || n <= 0 {
-			t.Fatalf("XUI_SCALE_SIZES: invalid size %q", part)
+			t.Fatalf("FIREHAWK_SCALE_SIZES: invalid size %q", part)
 		}
 		out = append(out, n)
 	}

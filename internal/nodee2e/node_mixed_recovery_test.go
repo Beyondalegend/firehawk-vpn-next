@@ -58,7 +58,7 @@ type mixedLoadFixture struct {
 
 func TestNodeMixedCRUDAndAccountingAfterRestart(t *testing.T) {
 	binary := panelBinary(t)
-	if os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
+	if os.Getenv("FIREHAWK_NODE_E2E_XRAY_BINARY") == "" {
 		t.Skip("requires Xray")
 	}
 	f := newMixedLoadFixture(t, binary, []int{2, 1, 2, 1}, 8, 0, nil)

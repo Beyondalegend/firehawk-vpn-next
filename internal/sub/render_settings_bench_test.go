@@ -17,7 +17,7 @@ import (
 
 func BenchmarkSubscriptionRenderSettings(b *testing.B) {
 	logger.InitLogger(logging.ERROR)
-	if os.Getenv("XUI_DB_TYPE") == "postgres" {
+	if os.Getenv("FIREHAWK_DB_TYPE") == "postgres" {
 		cleanup, err := testpg.IsolatePackage("subscription_render_bench")
 		if err != nil {
 			b.Fatal(err)

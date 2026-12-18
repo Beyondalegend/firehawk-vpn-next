@@ -14,7 +14,7 @@ import (
 )
 
 func BenchmarkGetXrayConfigDisabledClients(b *testing.B) {
-	b.Setenv("XUI_LOG_FOLDER", b.TempDir())
+	b.Setenv("FIREHAWK_LOG_FOLDER", b.TempDir())
 	setupScaleDB(b)
 	b.Cleanup(logger.CloseLogger)
 	seedScaleDataset(b, 2000, 5)

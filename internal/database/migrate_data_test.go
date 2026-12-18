@@ -25,9 +25,9 @@ import (
 )
 
 func TestMigrateData_CompositeKeyTableLargerThanBatch(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to a reachable Postgres to run this test")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to a reachable Postgres to run this test")
 	}
 
 	// Seed a pre-outbox SQLite source with >500 client_inbounds rows.
@@ -89,9 +89,9 @@ func TestMigrateData_CompositeKeyTableLargerThanBatch(t *testing.T) {
 }
 
 func TestMigrateData_PreservesFalseDefaultedColumns(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to a reachable Postgres to run this test")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to a reachable Postgres to run this test")
 	}
 
 	srcPath := t.TempDir() + "/x-ui.db"
@@ -164,9 +164,9 @@ func TestMigrateData_PreservesFalseDefaultedColumns(t *testing.T) {
 }
 
 func TestMigrateData_FailedCopyLeavesDestinationUntouched(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to a reachable Postgres to run this test")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to a reachable Postgres to run this test")
 	}
 
 	seedSource := func(username string) string {
@@ -382,12 +382,12 @@ func TestPostgresConfigWithSearchPath_URIAndKeyValue(t *testing.T) {
 }
 
 func TestResyncPostgresSequences_NeverRewindsAndPreservesEmptyStart(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		dsn = os.Getenv("XUI_DB_DSN")
+		dsn = os.Getenv("FIREHAWK_DB_DSN")
 	}
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to a reachable Postgres to run this test")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to a reachable Postgres to run this test")
 	}
 
 	admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard})
@@ -710,18 +710,18 @@ func TestCopyInboundMoveTablesAcceptLegacySourceAndPreserveReservations(t *testi
 }
 
 func TestMigrateData_InboundMoveReservationsRoundTrip(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN for PostgreSQL migration tests")
+		t.Skip("set FIREHAWK_TEST_PG_DSN for PostgreSQL migration tests")
 	}
-	t.Setenv("XUI_DB_TYPE", DialectPostgres)
-	t.Setenv("XUI_DB_DSN", dsn)
+	t.Setenv("FIREHAWK_DB_TYPE", DialectPostgres)
+	t.Setenv("FIREHAWK_DB_DSN", dsn)
 	cleanup, err := testpg.IsolatePackage("inbound_move_round_trip")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(cleanup)
-	dsn = os.Getenv("XUI_DB_DSN")
+	dsn = os.Getenv("FIREHAWK_DB_DSN")
 	require := func(err error) {
 		t.Helper()
 		if err != nil {

@@ -256,8 +256,8 @@ func TestXrayAPIInitForProcessFencesForeignAndRetiredProcess(t *testing.T) {
 
 	t.Run("foreign PID on API port is rejected", func(t *testing.T) {
 		binDir := t.TempDir()
-		t.Setenv("XUI_BIN_FOLDER", binDir)
-		t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+		t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+		t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 		script := "#!/bin/sh\ncase \"$*\" in\n-version) echo 'Xray 26.10.21 (fake)' ;;\n'-c '*) exec sleep 30 ;;\n*) exit 0 ;;\nesac\n"
 		if err := os.WriteFile(GetBinaryPath(), []byte(script), 0o700); err != nil {
 			t.Fatal(err)

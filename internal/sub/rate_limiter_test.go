@@ -244,7 +244,7 @@ func TestSUBControllerRateLimitCoversAllRoutes(t *testing.T) {
 	if err := os.WriteFile("internal/web/dist/subpage.html", []byte("<html><head></head><body></body></html>"), 0o644); err != nil {
 		t.Fatalf("write subpage: %v", err)
 	}
-	t.Setenv("XUI_DB_FOLDER", tmp)
+	t.Setenv("FIREHAWK_DB_FOLDER", tmp)
 	dbtest.InitDB(t, filepath.Join(tmp, "x-ui.db"))
 
 	limited := func(withLimit bool) *gin.Engine {

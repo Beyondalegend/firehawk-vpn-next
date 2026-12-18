@@ -79,7 +79,7 @@ func TestBulkDeleteFinalAccounting(t *testing.T) {
 					UpdateColumn("incarnation", "").Error; err != nil {
 					t.Fatal(err)
 				}
-				if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+				if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 					t.Fatal(err)
 				}
 				db = database.GetDB()
@@ -352,7 +352,7 @@ func TestBulkDeleteRejectsPreviousDatabaseGeneration(t *testing.T) {
 		done <- bulkDeleteOutcome{res, err}
 	}()
 	awaitOrphanResult(t, planned)
-	if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 		t.Fatal(err)
 	}
 	unlock()

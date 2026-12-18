@@ -33,7 +33,7 @@ func newAPIAuthTestEngine(t *testing.T) (*gin.Engine, *APIController) {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	engine := gin.New()
 	store := cookie.NewStore([]byte("api-auth-test-secret"))
@@ -193,7 +193,7 @@ func TestManagedOpenVPNConfigurationAndReconnectRequireAdmin(t *testing.T) {
 }
 
 func TestOpenVPNPreflightRequiresCSRFAndRedactsInput(t *testing.T) {
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "")
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "")
 	engine, auth := newAPIAuthTestEngine(t)
 	api := engine.Group("/panel/api", auth.checkAPIAuth, auth.enforceTokenScope, middleware.CSRFMiddleware(getRemoteIp))
 	NewXraySettingController(api)
@@ -242,7 +242,7 @@ func TestOpenVPNPreflightRequiresCSRFAndRedactsInput(t *testing.T) {
 			t.Fatal("preflight accepted invalid encoding or oversized request")
 		}
 	}
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "0")
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "0")
 	if got := check(draft, true).Body.String(); !strings.Contains(got, "managed OpenVPN is disabled") {
 		t.Fatal("preflight ignored the configured opt-out")
 	}

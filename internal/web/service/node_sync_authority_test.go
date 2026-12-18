@@ -604,7 +604,7 @@ func TestScheduledReconcileQueuesBehindForeground(t *testing.T) {
 }
 
 func TestScheduledSnapshotPostgresDoesNotReplayFencedUsage(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	for _, startDirty := range []bool{false, true} {

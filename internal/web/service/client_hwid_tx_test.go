@@ -235,7 +235,7 @@ func TestSetClientLimitHwidIsSerializedWithSyncInbound(t *testing.T) {
 
 func BenchmarkSetClientLimitHwidSerialized(b *testing.B) {
 	dbDir := b.TempDir()
-	b.Setenv("XUI_DB_FOLDER", dbDir)
+	b.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(b, filepath.Join(dbDir, "x-ui.db"))
 	StartTrafficWriter()
 	b.Cleanup(StopTrafficWriter)

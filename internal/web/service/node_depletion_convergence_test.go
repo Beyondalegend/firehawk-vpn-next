@@ -32,7 +32,7 @@ import (
 
 func setupDepletionConvergenceDB(t *testing.T, name string) *gorm.DB {
 	t.Helper()
-	if os.Getenv("XUI_DB_TYPE") == database.DialectPostgres {
+	if os.Getenv("FIREHAWK_DB_TYPE") == database.DialectPostgres {
 		cleanup, err := testpg.IsolatePackage(name)
 		if err != nil {
 			t.Fatal(err)
@@ -952,7 +952,7 @@ func TestModernRemoteDepletionRevalidatesDuringCapabilityDiscovery(t *testing.T)
 		if err := database.CloseDB(); err != nil {
 			t.Fatal(err)
 		}
-		if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+		if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = database.CloseDB() })
@@ -1191,7 +1191,7 @@ func TestModernRemoteDepletionGenerationIsolation(t *testing.T) {
 			if err := database.CloseDB(); err != nil {
 				t.Fatal(err)
 			}
-			if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+			if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = database.CloseDB() })

@@ -254,7 +254,7 @@ func TestReapSyncOrphansRejectsPreviousDatabaseGeneration(t *testing.T) {
 	release := pauseOrphanWriter(t)
 	done := startSyncOrphanReaper(t.Context())
 	awaitOrphanQueue(t, 1)
-	if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 		t.Fatal(err)
 	}
 	release()

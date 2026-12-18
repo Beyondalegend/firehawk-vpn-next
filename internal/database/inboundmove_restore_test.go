@@ -101,18 +101,18 @@ func TestInboundMoveRestoreRequiresCompletedHistory(t *testing.T) {
 }
 
 func TestInboundMoveRestorePostgresRollsBackMissingHistory(t *testing.T) {
-	dsn := os.Getenv("XUI_TEST_PG_DSN")
+	dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to run restore history SQL in PostgreSQL")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to run restore history SQL in PostgreSQL")
 	}
-	t.Setenv("XUI_DB_TYPE", "postgres")
-	t.Setenv("XUI_DB_DSN", dsn)
+	t.Setenv("FIREHAWK_DB_TYPE", "postgres")
+	t.Setenv("FIREHAWK_DB_DSN", dsn)
 	cleanup, err := testpg.IsolatePackage("move_restore")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(cleanup)
-	db, err := gorm.Open(postgres.Open(os.Getenv("XUI_DB_DSN")))
+	db, err := gorm.Open(postgres.Open(os.Getenv("FIREHAWK_DB_DSN")))
 	if err != nil {
 		t.Fatal(err)
 	}

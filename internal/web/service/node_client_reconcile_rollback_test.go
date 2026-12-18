@@ -22,7 +22,7 @@ func TestNodeClientReconcileRollback(t *testing.T) {
 }
 
 func TestNodeClientReconcileRollbackPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	testNodeClientReconcileRollback(t)
@@ -143,7 +143,7 @@ func TestNodeRefusedFirstAdoptionKeepsNodeSettings(t *testing.T) {
 }
 
 func TestNodeRefusedFirstAdoptionKeepsNodeSettingsPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	testNodeRefusedFirstAdoptionKeepsNodeSettings(t)

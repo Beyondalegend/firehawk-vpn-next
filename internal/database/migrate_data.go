@@ -205,7 +205,7 @@ func copyMigrationData(src, dst *gorm.DB) error {
 	}
 
 	log.Printf("Migration complete: %d rows across %d tables.", totalRows, len(migrationModels()))
-	log.Println("Set XUI_DB_TYPE=postgres and XUI_DB_DSN=... in /etc/default/x-ui, then restart x-ui.")
+	log.Println("Set FIREHAWK_DB_TYPE=postgres and FIREHAWK_DB_DSN=... in /etc/firehawk-vpn/firehawk-vpn.env, then restart firehawk-vpn.")
 	return nil
 }
 

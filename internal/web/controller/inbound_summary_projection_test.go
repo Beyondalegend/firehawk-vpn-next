@@ -63,7 +63,7 @@ type summaryProjectionHTTPSample struct {
 func TestInboundSummaryProjectionScale(t *testing.T) {
 	sizes := []int{1000}
 	samples := 1
-	if os.Getenv("XUI_SUMMARY_SCALE_TEST") == "1" {
+	if os.Getenv("FIREHAWK_SUMMARY_SCALE_TEST") == "1" {
 		sizes = append(sizes, 10000, 54000, 108000)
 		samples = 7
 	}

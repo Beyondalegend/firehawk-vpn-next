@@ -18,9 +18,9 @@ import (
 
 func TestPersistedMasterDeleteQueueAcrossUpgrade(t *testing.T) {
 	current := panelBinary(t)
-	legacy := os.Getenv("XUI_NODE_E2E_PRE_UPGRADE_BINARY")
-	if legacy == "" || os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
-		t.Skip("requires XUI_NODE_E2E_PRE_UPGRADE_BINARY and XUI_NODE_E2E_XRAY_BINARY")
+	legacy := os.Getenv("FIREHAWK_NODE_E2E_PRE_UPGRADE_BINARY")
+	if legacy == "" || os.Getenv("FIREHAWK_NODE_E2E_XRAY_BINARY") == "" {
+		t.Skip("requires FIREHAWK_NODE_E2E_PRE_UPGRADE_BINARY and FIREHAWK_NODE_E2E_XRAY_BINARY")
 	}
 	const present, absent, recreated, replicated, unrelated = "old-present", "old-absent", "old-recreated", "old-replicated", "unrelated"
 	client := func(email, subID string) map[string]any {

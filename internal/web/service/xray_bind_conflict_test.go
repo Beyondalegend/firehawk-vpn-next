@@ -648,8 +648,8 @@ func TestRestartStopsARemovedSharedHandlerWhenTheCandidateCannotBind(t *testing.
 		sessionDropCoveredGen.Store(covered)
 		pendingXrayRestart.Store(ordinaryPending)
 	})
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -730,8 +730,8 @@ func startBindConflictFixture(t *testing.T) (*xray.Process, net.Listener, int) {
 		sessionDropCoveredGen.Store(covered)
 		pendingXrayRestart.Store(ordinaryPending)
 	})
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

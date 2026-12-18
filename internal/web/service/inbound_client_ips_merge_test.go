@@ -28,7 +28,7 @@ func setupClientIpTestDB(t *testing.T) {
 	}
 	t.Cleanup(cleanup)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 }
 

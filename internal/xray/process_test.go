@@ -131,7 +131,7 @@ func TestStopKillsProcessThatIgnoresSIGTERM(t *testing.T) {
 
 func initProcessTestLogger(t *testing.T) {
 	t.Helper()
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	xuilogger.InitLogger(logging.ERROR)
 }
 

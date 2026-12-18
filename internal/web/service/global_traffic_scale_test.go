@@ -46,8 +46,8 @@ func globalTrafficStats(t *testing.T, db *gorm.DB) globalTrafficPGStats {
 }
 
 func TestAcceptGlobalTrafficScale(t *testing.T) {
-	if os.Getenv("XUI_SCALE_TEST") != "1" {
-		t.Skip("set XUI_SCALE_TEST=1")
+	if os.Getenv("FIREHAWK_SCALE_TEST") != "1" {
+		t.Skip("set FIREHAWK_SCALE_TEST=1")
 	}
 	setupScaleDB(t)
 	db := database.GetDB()

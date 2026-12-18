@@ -31,7 +31,7 @@ import (
 
 func TestManagedOpenVPNConfigurationRoundTripAndInvalidUpdate(t *testing.T) {
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "0")
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "0")
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -127,7 +127,7 @@ func TestManagedOpenVPNConfigurationRoundTripAndInvalidUpdate(t *testing.T) {
 		t.Fatal("gated runtime did not retain a fail-closed outbound without secrets")
 	}
 
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "1")
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "1")
 	exported, err := (&ServerService{}).GetConfigJson()
 	if err != nil {
 		t.Fatal(err)
@@ -256,8 +256,8 @@ func saveTemplateWithOpenVPN(t *testing.T, settings openvpn.Settings, extraInbou
 
 func TestManagedOpenVPNCandidateReleaseWithoutCore(t *testing.T) {
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "")
-	if err := os.Unsetenv("XUI_EXPERIMENTAL_OPENVPN"); err != nil {
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "")
+	if err := os.Unsetenv("FIREHAWK_EXPERIMENTAL_OPENVPN"); err != nil {
 		t.Fatal(err)
 	}
 	svc := &XrayService{}
@@ -270,8 +270,8 @@ func TestManagedOpenVPNCandidateOwnershipAndPanelLifecycle(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("fake core is a POSIX shell script")
 	}
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "")
-	if err := os.Unsetenv("XUI_EXPERIMENTAL_OPENVPN"); err != nil {
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "")
+	if err := os.Unsetenv("FIREHAWK_EXPERIMENTAL_OPENVPN"); err != nil {
 		t.Fatal(err)
 	}
 	prevTimeout := xrayStartupReadinessTimeout
@@ -444,7 +444,7 @@ func TestManagedOpenVPNCandidateOwnershipAndPanelLifecycle(t *testing.T) {
 
 func TestManagedOpenVPNDowngradeProcedureCompatibility(t *testing.T) {
 	dbtest.InitDB(t, filepath.Join(t.TempDir(), "x-ui.db"))
-	t.Setenv("XUI_EXPERIMENTAL_OPENVPN", "0")
+	t.Setenv("FIREHAWK_EXPERIMENTAL_OPENVPN", "0")
 
 	// Persist a template with enabled and disabled OpenVPN outbounds referenced by routing and a balancer.
 	disabledSettings := testOpenVPNSettings(t, 1194, "")

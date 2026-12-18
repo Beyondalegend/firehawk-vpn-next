@@ -66,7 +66,7 @@ func TestRewriteFreedomFinalRuleDelay(t *testing.T) {
 }
 
 func TestFreedomFinalRuleDelayFixRunsOnUpgradedPanels(t *testing.T) {
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	if err := InitDB(config.GetDBPath()); err != nil {
 		if strings.Contains(err.Error(), "CGO_ENABLED=0") {
 			t.Skipf("sqlite needs cgo: %v", err)

@@ -28,7 +28,7 @@ const (
 type settingLookup func(key string) (string, error)
 
 // panelListenersFrom derives the sockets a set of settings opens the way web.Server
-// and sub.Server read them: XUI_PORT beats webPort, subEnable gates the second.
+// and sub.Server read them: FIREHAWK_PORT beats webPort, subEnable gates the second.
 func panelListenersFrom(get settingLookup) ([]panelListener, error) {
 	read := func(key string) (string, error) {
 		value, err := get(key)

@@ -14,7 +14,7 @@ import (
 
 func mtgConfigPath(t *testing.T, inboundId int) string {
 	t.Helper()
-	return filepath.Join(os.Getenv("XUI_BIN_FOLDER"), "mtproto", fmt.Sprintf("mtg-%d.toml", inboundId))
+	return filepath.Join(os.Getenv("FIREHAWK_BIN_FOLDER"), "mtproto", fmt.Sprintf("mtg-%d.toml", inboundId))
 }
 
 func readMtgConfig(t *testing.T, inboundId int) string {

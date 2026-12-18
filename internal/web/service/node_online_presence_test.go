@@ -133,7 +133,7 @@ func TestNodePresenceFencesAndCoverage(t *testing.T) {
 }
 
 func TestNodePresenceSurvivesPostgresAccountingFailure(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != database.DialectPostgres {
+	if os.Getenv("FIREHAWK_DB_TYPE") != database.DialectPostgres {
 		t.Skip("requires PostgreSQL")
 	}
 	db, svc, snap, _ := sharedHomedSnapshotFixture(t, true)

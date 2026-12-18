@@ -29,7 +29,7 @@ func TestSubscriptionFetchDelayedIdentityAndDrain(t *testing.T) {
 	for _, name := range []string{"reassign", "recreate", "shared membership", "cancel", "restore", "expiry"} {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "timestamps.db")
-			t.Setenv("XUI_DB_FOLDER", filepath.Dir(path))
+			t.Setenv("FIREHAWK_DB_FOLDER", filepath.Dir(path))
 			db := initNodeSnapshotDB(t, path)
 			startSerializedWriter(t)
 			const subID = "shared-timestamp"

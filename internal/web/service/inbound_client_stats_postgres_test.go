@@ -8,8 +8,8 @@ import (
 )
 
 func TestClientStatsIdentitiesPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
-		t.Skip("requires XUI_DB_TYPE=postgres and XUI_DB_DSN")
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
+		t.Skip("requires FIREHAWK_DB_TYPE=postgres and FIREHAWK_DB_DSN")
 	}
 	cleanup, err := testpg.IsolatePackage("stats_identities")
 	if err != nil {

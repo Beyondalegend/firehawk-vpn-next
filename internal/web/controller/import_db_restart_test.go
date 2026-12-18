@@ -56,8 +56,8 @@ func TestImportDBSchedulesPanelRestart(t *testing.T) {
 
 	newHostTestDB(t)
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	restoreCore := service.SetXrayProcessForTest(nil)
 	t.Cleanup(func() {
 		if process := service.XrayProcess(); process != nil {

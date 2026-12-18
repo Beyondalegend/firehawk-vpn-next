@@ -21,8 +21,8 @@ import (
 
 func TestNodeMixedCreateConverges(t *testing.T) {
 	bin := panelBinary(t)
-	old := os.Getenv("XUI_NODE_E2E_OLD_BINARY")
-	if old == "" || os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
+	old := os.Getenv("FIREHAWK_NODE_E2E_OLD_BINARY")
+	if old == "" || os.Getenv("FIREHAWK_NODE_E2E_XRAY_BINARY") == "" {
 		t.Skip("requires a baseline panel and Xray")
 	}
 	target := newPayloadTarget(t)
@@ -162,7 +162,7 @@ func TestNodeMixedCreateConverges(t *testing.T) {
 
 func TestEnabledAliasDeleteRemovesLiveVLESSUser(t *testing.T) {
 	bin := panelBinary(t)
-	if os.Getenv("XUI_NODE_E2E_XRAY_BINARY") == "" {
+	if os.Getenv("FIREHAWK_NODE_E2E_XRAY_BINARY") == "" {
 		t.Skip("requires Xray")
 	}
 	p := newPanel(t, bin, "enabled-alias-delete")

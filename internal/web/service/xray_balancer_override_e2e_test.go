@@ -92,7 +92,7 @@ func startBalancerTestXrayOnPort(t *testing.T, spec balancerTestConfig, apiPort 
 	if err := os.Symlink(bin, filepath.Join(binDir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("XUI_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
 
 	process := xray.NewTestProcess(spec.build(t, apiPort), filepath.Join(binDir, "config.json"))
 	if err := process.Start(); err != nil {

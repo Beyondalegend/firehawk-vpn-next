@@ -210,7 +210,7 @@ near-certain about and that actually breaks something:
   you actually read. A green one proves less here than it looks — only
   `postgres-migration`, `postgres-durable-first` (a named list of tests) and
   `node-e2e-postgres` run against PostgreSQL, `go-test` and `race` are SQLite,
-  the gRPC API and hot-apply tests run only in `xray-e2e`, and `XUI_SCALE_TEST`
+  the gRPC API and hot-apply tests run only in `xray-e2e`, and `FIREHAWK_SCALE_TEST`
   is set by no job, so those tests have never run in CI at all. Where a change
   touches dialect, migration or Xray gRPC code that no job exercised, say it is
   unverified rather than repeating a green tick as proof.

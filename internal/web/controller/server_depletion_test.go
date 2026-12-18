@@ -126,8 +126,8 @@ func startControllerTestFakeXrayCore(t *testing.T, servedEmail string) *xray.Pro
 	newHostTestDB(t)
 
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	script := testxray.CoreScript("26.10.21", true)
 	if err := os.WriteFile(filepath.Join(binDir, xray.GetBinaryName()), []byte(script), 0o755); err != nil {
 		t.Fatalf("write stub xray: %v", err)
@@ -434,8 +434,8 @@ func TestDropDepletedSessionsEnvelopeCodes(t *testing.T) {
 			t.Skip("fake xray core script requires POSIX shell")
 		}
 		binDir := t.TempDir()
-		t.Setenv("XUI_BIN_FOLDER", binDir)
-		t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+		t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+		t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 		if err := os.WriteFile(filepath.Join(binDir, xray.GetBinaryName()), []byte(testxray.CoreScript("26.10.21", true)), 0o755); err != nil {
 			t.Fatal(err)
 		}

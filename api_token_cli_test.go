@@ -16,7 +16,7 @@ import (
 
 func newTokenCLIEnv(t *testing.T) {
 	t.Helper()
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	dbtest.InitDB(t, config.GetDBPath())
 }
 

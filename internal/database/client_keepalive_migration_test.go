@@ -44,8 +44,8 @@ func TestClientKeepAliveSQLiteMigrationPreservesLegacyScalarsAndAddsRanges(t *te
 		t.Fatal(err)
 	}
 
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	t.Setenv("XUI_DB_TYPE", "sqlite")
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
 	if err := InitDB(dbPath); err != nil {
 		t.Fatalf("InitDB legacy schema: %v", err)
 	}

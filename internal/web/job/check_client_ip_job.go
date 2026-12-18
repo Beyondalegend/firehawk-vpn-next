@@ -80,7 +80,7 @@ func (j *CheckClientIpJob) Run() {
 		return
 	}
 
-	// XUI_ENABLE_FAIL2BAN=false disables enforcement, not tracking (#6722):
+	// FIREHAWK_ENABLE_FAIL2BAN=false disables enforcement, not tracking (#6722):
 	// the scan still records IPs so the panel keeps showing them.
 	hasLimit := j.hasLimitIp()
 	f2bInstalled := false
@@ -508,7 +508,7 @@ func (j *CheckClientIpJob) checkFail2BanInstalled() bool {
 }
 
 func isFail2BanEnabled() bool {
-	value, ok := os.LookupEnv("XUI_ENABLE_FAIL2BAN")
+	value, ok := os.LookupEnv("FIREHAWK_ENABLE_FAIL2BAN")
 	return !ok || value == "true"
 }
 

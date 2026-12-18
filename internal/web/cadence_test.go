@@ -43,7 +43,7 @@ func TestJobCadencesAreValidCronSpecs(t *testing.T) {
 
 func TestStartXrayTrafficSchedulesImmediatelyAndDrainsOnStop(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "startup.db"))
 
 	newTestCron := func() *cron.Cron {

@@ -177,9 +177,9 @@ func TestNodeProtobufWireNegotiationAndRestartE2E(t *testing.T) {
 
 func TestNodeProtobufMixedVersionBinariesE2E(t *testing.T) {
 	current := panelBinary(t)
-	legacy := os.Getenv("XUI_NODE_E2E_PRE_UPGRADE_BINARY")
+	legacy := os.Getenv("FIREHAWK_NODE_E2E_PRE_UPGRADE_BINARY")
 	if legacy == "" {
-		t.Skip("requires XUI_NODE_E2E_PRE_UPGRADE_BINARY")
+		t.Skip("requires FIREHAWK_NODE_E2E_PRE_UPGRADE_BINARY")
 	}
 	t.Run("new_master_old_node", func(t *testing.T) {
 		runBinaryPairSyncCheck(t, current, legacy, false)

@@ -14,8 +14,8 @@ import (
 func setupBulkDB(t testing.TB) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
-	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
+	dbtest.InitDB(t, filepath.Join(dbDir, "firehawk.db"))
 }
 
 func clientsSettings(t testing.TB, clients []model.Client) string {

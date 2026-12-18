@@ -86,7 +86,7 @@ func testInboundMoveParticipantStagesDisabled(t *testing.T, stream string) {
 
 func TestInboundMoveLocalDestinationAcceptsDisabledTLSDraft(t *testing.T) {
 	db := initNodeSnapshotDB(t, filepath.Join(t.TempDir(), "move-local.db"))
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	startBalancerTestXray(t, balancerTestConfig{outbounds: allBalancerTestOutbounds})
 
 	source := model.Node{Name: "source-node", Guid: uuid.NewString()}

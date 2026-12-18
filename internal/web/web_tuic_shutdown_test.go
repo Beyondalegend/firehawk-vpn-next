@@ -24,7 +24,7 @@ import (
 
 func TestGracefulShutdownPersistsFinalTuicTraffic(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 
 	privateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)

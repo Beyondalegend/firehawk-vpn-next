@@ -21,8 +21,8 @@ import (
 // Reuses the two-node cycle fixture, measuring the master's target-node merge
 // separately so outside ownership can vary without changing its reported workload.
 func TestNodeSnapshotSharedCacheScale(t *testing.T) {
-	if os.Getenv("XUI_SHARED_CACHE_BENCH") != "1" {
-		t.Skip("set XUI_SHARED_CACHE_BENCH=1 and XUI_SCALE_TEST=1 or PostgreSQL to measure")
+	if os.Getenv("FIREHAWK_SHARED_CACHE_BENCH") != "1" {
+		t.Skip("set FIREHAWK_SHARED_CACHE_BENCH=1 and FIREHAWK_SCALE_TEST=1 or PostgreSQL to measure")
 	}
 	for _, n := range scaleSizes(t, 512, 4096) {
 		for _, sharing := range []string{"none", "mixed", "all"} {

@@ -27,7 +27,7 @@ func newGeodataEngine(t *testing.T) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
 	writeGeositeDB(t, dir)
 	writeGeoipDB(t, dir)
 

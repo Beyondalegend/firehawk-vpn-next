@@ -8,7 +8,7 @@ import (
 )
 
 func TestNodeDownNotifiedSeederMarksOfflineNodesAnnounced(t *testing.T) {
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	if err := InitDB(config.GetDBPath()); err != nil {
 		t.Fatalf("init db: %v", err)
 	}

@@ -16,7 +16,7 @@ import (
 
 func TestNodeUpgradeBackfillsMembershipIncarnations(t *testing.T) {
 	current := panelBinary(t)
-	old := os.Getenv("XUI_NODE_E2E_OLD_BINARY")
+	old := os.Getenv("FIREHAWK_NODE_E2E_OLD_BINARY")
 	if old == "" {
 		t.Skip("requires the pre-incarnation node baseline")
 	}

@@ -25,13 +25,13 @@ import (
 )
 
 // setupScaleJobDB mirrors the service package's scale gating: Postgres via
-// XUI_DB_TYPE/XUI_DB_DSN, SQLite via XUI_SCALE_TEST=1, skip otherwise.
+// FIREHAWK_DB_TYPE/FIREHAWK_DB_DSN, SQLite via FIREHAWK_SCALE_TEST=1, skip otherwise.
 func setupScaleJobDB(t *testing.T) {
 	t.Helper()
 	loggerInitOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 
-	if os.Getenv("XUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XUI_DB_DSN")) != "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("FIREHAWK_DB_DSN")) != "" {
 		cleanup, err := testpg.IsolatePackage("job_ip_scale")
 		if err != nil {
 			t.Fatal(err)
@@ -43,17 +43,17 @@ func setupScaleJobDB(t *testing.T) {
 		}
 		return
 	}
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("XUI_SCALE_TEST"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_TEST"))) {
 	case "1", "true", "yes":
 		dbtest.InitDB(t, filepath.Join(t.TempDir(), "scale.db"))
 		return
 	}
-	t.Skip("set XUI_SCALE_TEST=1 (sqlite) or XUI_DB_TYPE=postgres + XUI_DB_DSN (postgres) to run the scale benchmark")
+	t.Skip("set FIREHAWK_SCALE_TEST=1 (sqlite) or FIREHAWK_DB_TYPE=postgres + FIREHAWK_DB_DSN (postgres) to run the scale benchmark")
 }
 
 func scaleJobSizes(t *testing.T, def ...int) []int {
 	t.Helper()
-	raw := strings.TrimSpace(os.Getenv("XUI_SCALE_SIZES"))
+	raw := strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_SIZES"))
 	if raw == "" {
 		return def
 	}
@@ -65,7 +65,7 @@ func scaleJobSizes(t *testing.T, def ...int) []int {
 		}
 		n, err := strconv.Atoi(part)
 		if err != nil || n <= 0 {
-			t.Fatalf("XUI_SCALE_SIZES: invalid size %q", part)
+			t.Fatalf("FIREHAWK_SCALE_SIZES: invalid size %q", part)
 		}
 		out = append(out, n)
 	}

@@ -12,7 +12,7 @@ func TestInitDBRestrictsSQLiteFilePermissions(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX permission bits are not meaningful on Windows")
 	}
-	t.Setenv("XUI_DB_JOURNAL_MODE", "")
+	t.Setenv("FIREHAWK_DB_JOURNAL_MODE", "")
 	dbDir := filepath.Join(t.TempDir(), "x-ui")
 	dbPath := filepath.Join(dbDir, "x-ui.db")
 
@@ -44,7 +44,7 @@ func TestInitDBTightensExistingSQLiteFilePermissions(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX permission bits are not meaningful on Windows")
 	}
-	t.Setenv("XUI_DB_JOURNAL_MODE", "")
+	t.Setenv("FIREHAWK_DB_JOURNAL_MODE", "")
 	dbPath := filepath.Join(t.TempDir(), "x-ui.db")
 	if err := InitDB(dbPath); err != nil {
 		t.Fatalf("seed InitDB: %v", err)

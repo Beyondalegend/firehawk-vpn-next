@@ -90,8 +90,8 @@ func sqliteImportPostgresDestination(t *testing.T, dsn string) {
 		parsed.RawQuery = query.Encode()
 		scoped = parsed.String()
 	}
-	t.Setenv("XUI_DB_TYPE", "postgres")
-	t.Setenv("XUI_DB_DSN", scoped)
+	t.Setenv("FIREHAWK_DB_TYPE", "postgres")
+	t.Setenv("FIREHAWK_DB_DSN", scoped)
 	if err := database.InitDB(""); err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +105,8 @@ func sqliteImportPostgresDestination(t *testing.T, dsn string) {
 func sqliteImportTestCore(t *testing.T) {
 	t.Helper()
 	bin := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", bin)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", bin)
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	stub := testxray.CoreScript("0.0.0", true)
 	if err := os.WriteFile(filepath.Join(bin, xray.GetBinaryName()), []byte(stub), 0o700); err != nil {
 		t.Fatal(err)
@@ -128,16 +128,16 @@ func sqliteImportTestCore(t *testing.T) {
 }
 
 func TestImportSQLiteIntoPostgresHostSettings(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("XUI_TEST_PG_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("FIREHAWK_TEST_PG_DSN"))
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to run real SQLite-to-PostgreSQL imports")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to run real SQLite-to-PostgreSQL imports")
 	}
 	if runtime.GOOS == "windows" {
 		t.Skip("the isolated core executable fixture requires a POSIX environment")
 	}
-	t.Setenv("XUI_DB_TYPE", "sqlite")
-	t.Setenv("XUI_DB_DSN", "")
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
+	t.Setenv("FIREHAWK_DB_DSN", "")
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	sourcePath := config.GetDBPath()
 	dbtest.InitDB(t, sourcePath)
 	sourceValues := sqliteImportHostValues("source")

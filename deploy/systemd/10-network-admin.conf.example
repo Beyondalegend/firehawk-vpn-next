@@ -1,0 +1,20 @@
+# Optional systemd drop-in for Firehawk VPN Next.
+# Install ONLY when kernel-TUN WireGuard, TPROXY, SO_BINDTODEVICE, or
+# AmneziaWG interface/alias management is enabled on this host:
+#
+#   install -d -m 0755 /etc/systemd/system/firehawk-vpn.service.d
+#   install -m 0644 deploy/systemd/10-network-admin.conf.example \
+#     /etc/systemd/system/firehawk-vpn.service.d/10-network-admin.conf
+#   systemctl daemon-reload
+#   systemctl restart firehawk-vpn.service
+#
+# CAP_DAC_OVERRIDE remains intentionally excluded. TLS private keys must be
+# placed under /etc/firehawk-vpn/certs/ with owner root:firehawk and mode 0640.
+
+[Service]
+AmbientCapabilities=CAP_NET_BIND_SERVICE CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE CAP_NET_ADMIN CAP_NET_RAW
+# Required when Xray kernel-TUN WireGuard outbounds zero net.ipv{4,6}.conf.*.rp_filter.
+ReadWritePaths=-/proc/sys/net
+# Required for kernel-TUN / WireGuard device access.
+DeviceAllow=/dev/net/tun rw

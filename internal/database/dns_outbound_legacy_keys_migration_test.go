@@ -300,7 +300,7 @@ func TestRewriteDNSOutboundLegacyKeysInvalidJSON(t *testing.T) {
 }
 
 func TestMigrateDNSOutboundLegacyKeysRewritesStoredTemplate(t *testing.T) {
-	t.Setenv("XUI_DB_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_DB_FOLDER", t.TempDir())
 	// A CGO_ENABLED=0 build links a stubbed driver, so this test needs the same
 	// C compiler the rest of the package's DB tests do.
 	if err := InitDB(config.GetDBPath()); err != nil {

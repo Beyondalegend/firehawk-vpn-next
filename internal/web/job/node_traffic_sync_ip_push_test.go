@@ -253,7 +253,7 @@ func TestNodeTrafficSyncMergesFourOverlappingIPReports(t *testing.T) {
 }
 
 func TestClientIpSyncPostgresScheduler(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires PostgreSQL")
 	}
 	t.Run("overlapping reports", TestNodeTrafficSyncMergesFourOverlappingIPReports)
@@ -370,7 +370,7 @@ func TestNodeTrafficSyncDropsObsoleteIPReport(t *testing.T) {
 
 func isolateIPPollDatabase(t *testing.T) {
 	t.Helper()
-	if os.Getenv("XUI_DB_TYPE") != "postgres" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" {
 		return
 	}
 	cleanup, err := testpg.IsolatePackage("job_ip_poll")

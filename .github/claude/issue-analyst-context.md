@@ -32,7 +32,7 @@ question it already answers.
   loopback SOCKS5 Xray inbound. `internal/amneziawg/` derives the instance and peers
   from an inbound and generates + validates the 3.1 obfuscation parameters.
 - Storage: SQLite by default (`/etc/x-ui/x-ui.db` on Linux, the executable
-  directory on Windows) or PostgreSQL (`XUI_DB_TYPE` / `XUI_DB_DSN`). The SQLite
+  directory on Windows) or PostgreSQL (`FIREHAWK_DB_TYPE` / `FIREHAWK_DB_DSN`). The SQLite
   driver is CGo, so `CGO_ENABLED=0` builds fail.
 - Frontend: React 19 + Ant Design 6 + Vite 8 + TypeScript in `frontend/`, built
   into `internal/web/dist/` (gitignored) and embedded with `embed.FS`.
@@ -166,10 +166,10 @@ variable is set. CI sets the PostgreSQL ones in `postgres-durable-first` and
 
 | gate | covers |
 | --- | --- |
-| `XUI_TEST_PG_DSN` | PostgreSQL-specific paths |
-| `XUI_DB_TYPE` + `XUI_DB_DSN` | dialect-dependent behaviour |
+| `FIREHAWK_TEST_PG_DSN` | PostgreSQL-specific paths |
+| `FIREHAWK_DB_TYPE` + `FIREHAWK_DB_DSN` | dialect-dependent behaviour |
 | `XRAY_E2E_BINARY` | the real-core tests: Xray gRPC API, hot apply, balancer overrides, the AmneziaWG relay |
-| `XUI_SCALE_TEST` | scale tests in `internal/sub/`, `internal/web/job/`, `internal/web/service/` |
+| `FIREHAWK_SCALE_TEST` | scale tests in `internal/sub/`, `internal/web/job/`, `internal/web/service/` |
 
 Mutation testing (`mutation.yml`) runs nightly and never on a pull request, so a
 test that cannot fail is invisible to CI. `make verify` is the local gate.

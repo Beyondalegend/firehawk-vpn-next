@@ -27,7 +27,7 @@ import (
 func TestController_MixedRosterInboundEditPreservesManagedOwnership(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, dbDir+"/x-ui.db")
 	engine := gin.New()
 	engine.Use(sessions.Sessions("3x-ui", cookie.NewStore([]byte("provenance-secret"))))

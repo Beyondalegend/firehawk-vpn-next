@@ -25,6 +25,7 @@ node_modules
 # Ignore compiled binaries
 main
 3x-ui
+/firehawk-vpn
 
 # Ignore OS specific files
 .DS_Store
@@ -36,6 +37,9 @@ Thumbs.db
 x-ui.db
 x-ui.db-shm
 x-ui.db-wal
+firehawk.db
+firehawk.db-shm
+firehawk.db-wal
 system_metrics.gob
 *.dump
 

@@ -22,7 +22,7 @@ import (
 // that waits for that is a panel reporting nothing for the first ~15s.
 func TestStatusSampleDoesNotWaitOnPublicIPLookup(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 
 	release := make(chan struct{})
@@ -294,7 +294,7 @@ func TestPublicIPStatusUsesRefreshedAddressWithoutBlocking(t *testing.T) {
 	// Windows starts a process-wide sampler; it must outlive the virtual clock.
 	_, _ = load.Avg()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	savedHistory := systemMetrics
 	systemMetrics = newMetricHistory()

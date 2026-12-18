@@ -15,7 +15,7 @@ import (
 // leave a valid inbound untouched.
 func TestMigrateShadowsocksRemovedCiphers_RewritesNoneAndPlain(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestMigrateShadowsocksRemovedCiphers_RewritesNoneAndPlain(t *testing.T) {
 // "auto" on both the clients column and each vmess inbound's settings JSON.
 func TestMigrateVmessRemovedSecurities_RewritesNoneAndZero(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}

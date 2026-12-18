@@ -15,7 +15,7 @@ func journalModeOf(t *testing.T) string {
 }
 
 func TestSqliteJournalModeDefaultsToWal(t *testing.T) {
-	t.Setenv("XUI_DB_JOURNAL_MODE", "")
+	t.Setenv("FIREHAWK_DB_JOURNAL_MODE", "")
 	dbDir := t.TempDir()
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB: %v", err)
@@ -28,7 +28,7 @@ func TestSqliteJournalModeDefaultsToWal(t *testing.T) {
 }
 
 func TestSqliteJournalModeEnvOverrideDelete(t *testing.T) {
-	t.Setenv("XUI_DB_JOURNAL_MODE", "delete")
+	t.Setenv("FIREHAWK_DB_JOURNAL_MODE", "delete")
 	dbDir := t.TempDir()
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB: %v", err)

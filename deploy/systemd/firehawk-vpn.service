@@ -1,0 +1,65 @@
+[Unit]
+Description=Firehawk VPN Management Service
+Documentation=https://github.com/Beyondalegend/firehawk-vpn
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=180
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=firehawk
+Group=firehawk
+WorkingDirectory=/opt/firehawk-vpn
+EnvironmentFile=-/etc/firehawk-vpn/firehawk-vpn.env
+Environment="XRAY_VMESS_AEAD_FORCED=false"
+ExecStart=/opt/firehawk-vpn/firehawk-vpn run
+ExecReload=/bin/kill -USR1 $MAINPID
+Restart=on-failure
+RestartSec=5s
+KillMode=mixed
+
+# Managed Firehawk VPN directories (owned by firehawk:firehawk, mode 0750).
+ConfigurationDirectory=firehawk-vpn
+ConfigurationDirectoryMode=0750
+StateDirectory=firehawk-vpn
+StateDirectoryMode=0750
+LogsDirectory=firehawk-vpn
+LogsDirectoryMode=0750
+RuntimeDirectory=firehawk-vpn
+RuntimeDirectoryMode=0750
+
+# Least-privilege capability model:
+# - NO CAP_DAC_OVERRIDE (TLS keys must be readable via group firehawk mode 0640).
+# - NO CAP_NET_ADMIN / CAP_NET_RAW by default (enable only via the optional
+#   drop-in deploy/systemd/10-network-admin.conf.example when kernel-TUN,
+#   TPROXY, or AmneziaWG interface management is used).
+# - CAP_NET_BIND_SERVICE allows binding panel/sub/Xray listeners on ports <1024
+#   without running the daemon as root.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Filesystem & kernel hardening.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+# The main binary (/opt/firehawk-vpn/firehawk-vpn) stays root-owned 0755 (read-only).
+# Only the Xray/geodata runtime directory is writable by the panel service.
+ReadWritePaths=-/opt/firehawk-vpn/bin
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+UMask=0077
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

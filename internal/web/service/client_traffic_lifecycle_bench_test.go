@@ -100,7 +100,7 @@ func (t *lifecycleBenchTx) Commit() error {
 }
 
 func BenchmarkInboundTrafficLifecycleEdit(b *testing.B) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		b.Skip("requires a dedicated disposable PostgreSQL server for WAL measurement")
 	}
 	for _, size := range []int{1000, 10000, 20000} {

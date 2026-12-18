@@ -37,8 +37,8 @@ func TestDatabaseRestoreDrainsAnInFlightNodePoll(t *testing.T) {
 	t.Cleanup(cleanup)
 	xuilogger.InitLogger(logging.ERROR)
 	uploadPath := filepath.Join(t.TempDir(), "upload.db")
-	backend := os.Getenv("XUI_DB_TYPE")
-	t.Setenv("XUI_DB_TYPE", "sqlite")
+	backend := os.Getenv("FIREHAWK_DB_TYPE")
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
 	if err := database.InitDB(uploadPath); err != nil {
 		t.Fatal(err)
 	}
@@ -62,11 +62,11 @@ func TestDatabaseRestoreDrainsAnInFlightNodePoll(t *testing.T) {
 	if err := database.CloseDB(); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("XUI_DB_TYPE", backend)
+	t.Setenv("FIREHAWK_DB_TYPE", backend)
 	target := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", target)
+	t.Setenv("FIREHAWK_DB_FOLDER", target)
 	livePath := filepath.Join(t.TempDir(), "actual.db")
-	configuredPath := filepath.Join(target, "x-ui.db")
+	configuredPath := filepath.Join(target, "firehawk.db")
 	dbtest.InitDB(t, livePath)
 	if backend != database.DialectPostgres {
 		if err := os.Symlink(livePath, configuredPath); err != nil {
@@ -74,8 +74,8 @@ func TestDatabaseRestoreDrainsAnInFlightNodePoll(t *testing.T) {
 		}
 	}
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	restoreCore := service.SetXrayProcessForTest(nil)
 	t.Cleanup(func() {
 		if process := service.XrayProcess(); process != nil {

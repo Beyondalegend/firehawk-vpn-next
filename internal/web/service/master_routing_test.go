@@ -256,7 +256,7 @@ func TestRoutingRulesAreTestedByTheInstalledCore(t *testing.T) {
 	if err := os.Symlink(binary, filepath.Join(binDir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("XUI_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
 	ok, _ := ActiveSharedRoutingRules([]byte(`[{"ip":["10.0.0.0/8"],"outboundTag":"blocked"},{"network":"udp","balancerTag":"lb"}]`))
 	if err := testRoutingRulesWithCore(ok, []string{"lb"}); err != nil {
 		t.Fatalf("valid rules refused: %v", err)

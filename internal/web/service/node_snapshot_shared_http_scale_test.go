@@ -36,18 +36,18 @@ import (
 // This measures real V1 snapshot construction, HTTP/gzip and Remote decoding,
 // not real Xray sampling, WAN latency or independent machine CPU utilization.
 // Use only a disposable database. The fixture resets its test tables.
-// SQLite: XUI_SCALE_TEST=1 XUI_SHARED_HTTP_BENCH=1 go test ./internal/web/service -run '^TestNodeSnapshotSharedHTTPScale$' -v -count=1 -timeout=30m
-// PostgreSQL: use XUI_DB_TYPE=postgres and a disposable XUI_DB_DSN instead of XUI_SCALE_TEST.
-// Use XUI_SCALE_SIZES=20 for a smoke run.
-// Use XUI_SCALE_SIZES=5836 for 59,884 memberships across 11 inbounds.
-// XUI_SHARED_HTTP_V1_ONLY=1 compares a peer without the structure-cache token.
-// XUI_SHARED_HTTP_TRANSPORT_ONLY=1 isolates cold and changed-revision fetches from accounting.
+// SQLite: FIREHAWK_SCALE_TEST=1 FIREHAWK_SHARED_HTTP_BENCH=1 go test ./internal/web/service -run '^TestNodeSnapshotSharedHTTPScale$' -v -count=1 -timeout=30m
+// PostgreSQL: use FIREHAWK_DB_TYPE=postgres and a disposable FIREHAWK_DB_DSN instead of FIREHAWK_SCALE_TEST.
+// Use FIREHAWK_SCALE_SIZES=20 for a smoke run.
+// Use FIREHAWK_SCALE_SIZES=5836 for 59,884 memberships across 11 inbounds.
+// FIREHAWK_SHARED_HTTP_V1_ONLY=1 compares a peer without the structure-cache token.
+// FIREHAWK_SHARED_HTTP_TRANSPORT_ONLY=1 isolates cold and changed-revision fetches from accounting.
 func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
-	if os.Getenv("XUI_SHARED_HTTP_BENCH") != "1" {
-		t.Skip("set XUI_SHARED_HTTP_BENCH=1 and use a disposable scale database")
+	if os.Getenv("FIREHAWK_SHARED_HTTP_BENCH") != "1" {
+		t.Skip("set FIREHAWK_SHARED_HTTP_BENCH=1 and use a disposable scale database")
 	}
-	v1Only := os.Getenv("XUI_SHARED_HTTP_V1_ONLY") == "1"
-	transportOnly := os.Getenv("XUI_SHARED_HTTP_TRANSPORT_ONLY") == "1"
+	v1Only := os.Getenv("FIREHAWK_SHARED_HTTP_V1_ONLY") == "1"
+	transportOnly := os.Getenv("FIREHAWK_SHARED_HTTP_TRANSPORT_ONLY") == "1"
 	for _, n := range scaleSizes(t, 5400) {
 		t.Run(fmt.Sprint(n), func(t *testing.T) {
 			const nodes = 2
@@ -395,11 +395,11 @@ func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
 			}))
 			t.Cleanup(foregroundServer.Close)
 			samples := 24
-			if raw := os.Getenv("XUI_SHARED_HTTP_SAMPLES"); raw != "" {
+			if raw := os.Getenv("FIREHAWK_SHARED_HTTP_SAMPLES"); raw != "" {
 				var err error
 				samples, err = strconv.Atoi(raw)
 				if err != nil || samples < 1 || samples > 1000 {
-					t.Fatal("XUI_SHARED_HTTP_SAMPLES must be between 1 and 1000")
+					t.Fatal("FIREHAWK_SHARED_HTTP_SAMPLES must be between 1 and 1000")
 				}
 			}
 			if err := source.Model(&xray.ClientTraffic{}).Where("email IN ?", emails).Updates(map[string]any{"up": 0, "down": 0}).Error; err != nil {
@@ -529,7 +529,7 @@ func TestNodeSnapshotSharedHTTPScale(t *testing.T) {
 				}
 			}
 			t.Logf("SHARED_HTTP_EXACT targets=%d up=%d down=%d latest_timestamps=%v", len(targets), nodes*samples*100, nodes*samples*200, lastSubscriptionFetch)
-			if os.Getenv("XUI_SHARED_HTTP_PRESENCE_BENCH") == "1" {
+			if os.Getenv("FIREHAWK_SHARED_HTTP_PRESENCE_BENCH") == "1" {
 				measureSharedHTTPPresence(t, db, svc, foregroundServer, n, nodes, samples)
 			}
 		})

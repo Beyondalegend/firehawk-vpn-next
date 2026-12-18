@@ -124,7 +124,7 @@ func startFakeCoreAPI(t *testing.T, core *fakeCoreAPI) {
 	t.Cleanup(server.Stop)
 
 	binDir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", binDir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", binDir)
 	config := fmt.Sprintf(`{"inbounds":[{"tag":"api","port":%d}]}`, listener.Addr().(*net.TCPAddr).Port)
 	if err := os.WriteFile(filepath.Join(binDir, "config.json"), []byte(config), 0o600); err != nil {
 		t.Fatal(err)

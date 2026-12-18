@@ -198,7 +198,7 @@ func TestInboundInfoReturnsOnlyTheDisplayedClient(t *testing.T) {
 func TestInboundInfoPagesAndExportPreserveTunnelPeerOrder(t *testing.T) {
 	router := newInboundInfoTestRouter(t)
 	sizes := []int{103}
-	if os.Getenv("XUI_SCALE_TEST") != "" {
+	if os.Getenv("FIREHAWK_SCALE_TEST") != "" {
 		sizes = append(sizes, 1000, 10000, 50000)
 	}
 	for _, protocol := range []model.Protocol{model.WireGuard, model.AmneziaWG} {
@@ -226,7 +226,7 @@ func TestInboundInfoPagesAndExportPreserveTunnelPeerOrder(t *testing.T) {
 				if n := checkInboundPeerPage(t, page, 50); n != 50 {
 					t.Fatalf("second page returned %d peers", n)
 				}
-				if os.Getenv("XUI_SCALE_TEST") != "" {
+				if os.Getenv("FIREHAWK_SCALE_TEST") != "" {
 					full := getInboundInfoTestResponse(router, "get/"+id)
 					t.Logf("raw HTTP bodies with %d peers: info page %d bytes, full inbound %d bytes", size, out.Body.Len(), full.Body.Len())
 				}

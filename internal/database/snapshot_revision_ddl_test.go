@@ -21,12 +21,12 @@ func snapshotRevisionDDLDB(t testing.TB, dialect string) (*gorm.DB, func() *gorm
 	t.Helper()
 	driver := sqlite.Open(filepath.Join(t.TempDir(), "ddl.db"))
 	if dialect == DialectPostgres {
-		dsn := os.Getenv("XUI_TEST_PG_DSN")
+		dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 		if dsn == "" {
-			dsn = os.Getenv("XUI_DB_DSN")
+			dsn = os.Getenv("FIREHAWK_DB_DSN")
 		}
 		if dsn == "" {
-			t.Skip("set XUI_TEST_PG_DSN for PostgreSQL DDL tests")
+			t.Skip("set FIREHAWK_TEST_PG_DSN for PostgreSQL DDL tests")
 		}
 		admin, err := gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Discard})
 		if err != nil {

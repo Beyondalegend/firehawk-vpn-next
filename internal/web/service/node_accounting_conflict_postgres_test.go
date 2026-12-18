@@ -24,7 +24,7 @@ import (
 // snapshot, using the exact normal/frozen accounting UPDATE and the independent
 // subscription timestamp UPDATE. No sleeps or probabilistic overlap required.
 func TestNodeAccountingSubscriptionConflictRecovery(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	for _, frozen := range []bool{false, true} {
@@ -99,7 +99,7 @@ func TestNodeAccountingSubscriptionConflictRecovery(t *testing.T) {
 }
 
 func TestNodeAccountingMergeRetryPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	for _, name := range []string{"normal", "frozen", "exhaustion"} {
@@ -166,7 +166,7 @@ func TestNodeAccountingMergeRetryPostgres(t *testing.T) {
 }
 
 func TestNodeAccountingRetryRevalidatesScopePostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	for _, name := range []string{"identity", "move", "reset", "renew", "delete"} {
@@ -280,7 +280,7 @@ func TestNodeAccountingRetryRevalidatesScopePostgres(t *testing.T) {
 }
 
 func TestSubscriptionFetchSharesAccountingWriterPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	db, svc, snap, _ := sharedHomedSnapshotFixture(t, true)
@@ -370,7 +370,7 @@ func (tx *accountingCommitAckLost) Commit() error {
 }
 
 func TestNodeAccountingAmbiguousCommitPostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires isolated PostgreSQL")
 	}
 	db, svc, snap, _ := sharedHomedSnapshotFixture(t, true)

@@ -107,7 +107,7 @@ func writeLoadableKeyPair(t *testing.T) (certFile, keyFile string) {
 }
 
 // The settings page turns this answer into its post-restart URL. Guessing from stored
-// settings sent a browser behind a TLS proxy to http:// and ignored XUI_PORT.
+// settings sent a browser behind a TLS proxy to http:// and ignored FIREHAWK_PORT.
 func TestPanelRestartReportsServingAndNextListener(t *testing.T) {
 	engine, auth := newAPIAuthTestEngine(t)
 	NewSettingController(engine.Group("/panel/api", auth.checkAPIAuth, auth.enforceTokenScope))
@@ -128,7 +128,7 @@ func TestPanelRestartReportsServingAndNextListener(t *testing.T) {
 		{name: "plain listener, nothing configured", wantNextPort: 3000},
 		{name: "plain listener, key pair configured", cert: certFile, key: keyFile, wantNextPort: 3000, wantNextTLS: true},
 		{name: "a certificate without its key stays plain", cert: certFile, wantNextPort: 3000},
-		{name: "XUI_PORT outranks the stored port", portOverride: "8443", wantNextPort: 8443},
+		{name: "FIREHAWK_PORT outranks the stored port", portOverride: "8443", wantNextPort: 8443},
 		{name: "TLS listener, key pair removed", servingTLS: true, wantNextPort: 3000},
 	}
 	restarts := make(chan struct{}, len(cases))
@@ -150,7 +150,7 @@ func TestPanelRestartReportsServingAndNextListener(t *testing.T) {
 	})
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			t.Setenv("XUI_PORT", tc.portOverride)
+			t.Setenv("FIREHAWK_PORT", tc.portOverride)
 			if err := settings.SetPort(3000); err != nil {
 				t.Fatal(err)
 			}

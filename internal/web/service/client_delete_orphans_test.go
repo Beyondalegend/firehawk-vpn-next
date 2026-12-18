@@ -443,7 +443,7 @@ func TestDeleteOrphansRejectsAttachFromPreviousDatabaseGeneration(t *testing.T) 
 	attached := make(chan error, 1)
 	go func() { _, err := svc.Attach(&InboundService{}, rec.Id, []int{inbound.Id}); attached <- err }()
 	awaitOrphanResult(t, read)
-	if err := database.InitDB(filepath.Join(os.Getenv("XUI_DB_FOLDER"), "x-ui.db")); err != nil {
+	if err := database.InitDB(filepath.Join(os.Getenv("FIREHAWK_DB_FOLDER"), "firehawk.db")); err != nil {
 		t.Fatal(err)
 	}
 	unblock()

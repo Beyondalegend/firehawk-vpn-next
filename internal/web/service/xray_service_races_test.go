@@ -127,8 +127,8 @@ func TestXrayServiceAPIMutexConcurrentCallsRaceFree(t *testing.T) {
 
 	port := freeLoopbackPort(t)
 	t.Setenv("TESTXRAY_API_FORWARD_ADDR", listener.Addr().String())
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.11.9", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -219,8 +219,8 @@ func TestGetBalancersStatusStallDoesNotBlockOverrideBalancer(t *testing.T) {
 
 	port := freeLoopbackPort(t)
 	t.Setenv("TESTXRAY_API_FORWARD_ADDR", listener.Addr().String())
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.11.9", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -307,8 +307,8 @@ func TestRestartXray_SkipsUnchangedConfigEvenWhenPendingRestartArmed(t *testing.
 	}
 	setupSettingTestDB(t)
 	useFreeXrayAPIPort(t)
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.11.9", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

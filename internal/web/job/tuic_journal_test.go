@@ -13,7 +13,7 @@ import (
 
 func TestTuicShutdownJournalSurvivesDatabaseFailureAndReplaysOnce(t *testing.T) {
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 	db := database.GetDB()
 	row := xray.ClientTraffic{Email: "journal@x", Enable: true}

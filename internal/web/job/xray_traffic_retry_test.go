@@ -272,7 +272,7 @@ func TestXrayTrafficRunFinishesCommittedSampleWhileStopped(t *testing.T) {
 }
 
 func TestXrayTrafficPollRetriesRolledBackSamplePostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	cleanup, err := testpg.IsolatePackage("xray_traffic_retry")
@@ -286,7 +286,7 @@ func TestXrayTrafficPollRetriesRolledBackSamplePostgres(t *testing.T) {
 func testXrayTrafficPollRetriesRolledBackSample(t *testing.T) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 	db := database.GetDB()
 	ib := model.Inbound{Tag: "retry-in", Protocol: model.VLESS, Enable: true, Settings: "{}"}
@@ -419,9 +419,9 @@ func TestXrayTrafficRetryDoesNotPublishOnlineStateAcrossCoreReplacement(t *testi
 	}
 	t.Cleanup(cleanup)
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 	db := database.GetDB()
 	inbound := model.Inbound{Tag: "old-core", Protocol: model.VLESS, Enable: true, Settings: "{}"}
@@ -487,9 +487,9 @@ func TestXrayTrafficRunPublishesPresenceBeforeBumpClientsLastOnline(t *testing.T
 		t.Skip("uses a shell stub for the managed process")
 	}
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 	db := database.GetDB()
 	inbound := model.Inbound{Tag: "retry-in", Protocol: model.VLESS, Enable: true, Settings: "{}"}
@@ -597,8 +597,8 @@ func freeJobLoopbackPort(t *testing.T) int {
 func startTrafficRetryCoreFixture(t *testing.T, backendPort int, name string) (*xray.Process, int) {
 	t.Helper()
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	t.Setenv("TESTXRAY_API_FORWARD_ADDR", net.JoinHostPort("127.0.0.1", strconv.Itoa(backendPort)))
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(testxray.CoreScript("26.10.21", true)), 0o755); err != nil {
 		t.Fatal(err)
@@ -637,7 +637,7 @@ func TestXrayTrafficRetryPreservesOriginalSampleAgeAndSeparatesSignals(t *testin
 	setup := func(t *testing.T) (*gorm.DB, *trafficRetryStats, *xray.Process, *XrayTrafficJob, *time.Time, int) {
 		t.Helper()
 		dir := t.TempDir()
-		t.Setenv("XUI_DB_FOLDER", dir)
+		t.Setenv("FIREHAWK_DB_FOLDER", dir)
 		dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 		db := database.GetDB()
 		ib := model.Inbound{Tag: "retry-in", Protocol: model.VLESS, Enable: true, Settings: "{}"}
@@ -912,7 +912,7 @@ func TestXrayTrafficPresenceRequiresCompleteLocalFamilies(t *testing.T) {
 	setup := func(t *testing.T) (*gorm.DB, *trafficRetryStats, *xray.Process, *XrayTrafficJob, *time.Time) {
 		t.Helper()
 		dir := t.TempDir()
-		t.Setenv("XUI_DB_FOLDER", dir)
+		t.Setenv("FIREHAWK_DB_FOLDER", dir)
 		dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 		db := database.GetDB()
 		ib := model.Inbound{Tag: "retry-in", Protocol: model.VLESS, Enable: true, Settings: "{}"}

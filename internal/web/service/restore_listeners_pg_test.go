@@ -78,7 +78,7 @@ func pgThrowawayDatabase(t *testing.T, adminDSN, name string) string {
 	t.Helper()
 	parsed, err := url.Parse(adminDSN)
 	if err != nil || (parsed.Scheme != "postgres" && parsed.Scheme != "postgresql") {
-		t.Skip("XUI_TEST_PG_DSN must be a postgres:// URL for the pg_dump restore test")
+		t.Skip("FIREHAWK_TEST_PG_DSN must be a postgres:// URL for the pg_dump restore test")
 	}
 	admin, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{Logger: gormlogger.Discard})
 	if err != nil {
@@ -106,8 +106,8 @@ func pgThrowawayDatabase(t *testing.T, adminDSN, name string) string {
 func openPgPanelDatabase(t *testing.T, dsn string) {
 	t.Helper()
 	_ = database.CloseDB()
-	t.Setenv("XUI_DB_TYPE", "postgres")
-	t.Setenv("XUI_DB_DSN", dsn)
+	t.Setenv("FIREHAWK_DB_TYPE", "postgres")
+	t.Setenv("FIREHAWK_DB_DSN", dsn)
 	if err := database.InitDB(""); err != nil {
 		t.Fatal(err)
 	}
@@ -116,9 +116,9 @@ func openPgPanelDatabase(t *testing.T, dsn string) {
 // A pg_dump archive cannot be opened like a SQLite file; the refusal must still
 // come before Xray is stopped and the destination database is replaced.
 func TestRestorePostgresDumpRefusesInboundOnThePanelListener(t *testing.T) {
-	adminDSN := strings.TrimSpace(os.Getenv("XUI_TEST_PG_DSN"))
+	adminDSN := strings.TrimSpace(os.Getenv("FIREHAWK_TEST_PG_DSN"))
 	if adminDSN == "" {
-		t.Skip("set XUI_TEST_PG_DSN to run real PostgreSQL restores")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to run real PostgreSQL restores")
 	}
 	if runtime.GOOS == "windows" {
 		t.Skip("the isolated core executable fixture requires a POSIX environment")
@@ -201,15 +201,15 @@ func TestRestorePostgresDumpRefusesInboundOnThePanelListener(t *testing.T) {
 
 // The SQLite-into-PostgreSQL path reads the same staged file the SQLite restore does.
 func TestImportSQLiteIntoPostgresRefusesInboundOnThePanelListener(t *testing.T) {
-	dsn := strings.TrimSpace(os.Getenv("XUI_TEST_PG_DSN"))
+	dsn := strings.TrimSpace(os.Getenv("FIREHAWK_TEST_PG_DSN"))
 	if dsn == "" {
-		t.Skip("set XUI_TEST_PG_DSN to run real SQLite-to-PostgreSQL imports")
+		t.Skip("set FIREHAWK_TEST_PG_DSN to run real SQLite-to-PostgreSQL imports")
 	}
 	if runtime.GOOS == "windows" {
 		t.Skip("the isolated core executable fixture requires a POSIX environment")
 	}
-	t.Setenv("XUI_DB_TYPE", "sqlite")
-	t.Setenv("XUI_DB_DSN", "")
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
+	t.Setenv("FIREHAWK_DB_DSN", "")
 	backup := restoreBackupBytes(t, map[string]string{"webPort": "2053"}, backupTunnel(true))
 
 	sqliteImportPostgresDestination(t, dsn)

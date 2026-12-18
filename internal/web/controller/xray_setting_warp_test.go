@@ -27,7 +27,7 @@ import (
 func TestWarpIntervalReportsClockPersistenceFailure(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	db := database.GetDB()
 	for _, setting := range []*model.Setting{
@@ -106,8 +106,8 @@ func TestUpdateOutboundSubSchedulesXrayReload(t *testing.T) {
 func TestUpdateXraySettingLiftsActiveBuildCooldownImmediately(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	tmp := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", tmp)
-	t.Setenv("XUI_BIN_FOLDER", tmp)
+	t.Setenv("FIREHAWK_DB_FOLDER", tmp)
+	t.Setenv("FIREHAWK_BIN_FOLDER", tmp)
 	// Isolate asset env vars so ensureXrayAssetLocation cannot leak tmp into geodata tests.
 	t.Setenv("XRAY_LOCATION_ASSET", tmp)
 	t.Setenv("xray.location.asset", tmp)

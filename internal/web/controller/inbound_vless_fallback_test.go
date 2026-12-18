@@ -25,7 +25,7 @@ import (
 func TestVlessFallbackHTTPAndImportValidation(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	folder := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", folder)
+	t.Setenv("FIREHAWK_DB_FOLDER", folder)
 	dbtest.InitDB(t, filepath.Join(folder, "x-ui.db"))
 	previous := runtime.GetManager()
 	runtime.SetManager(runtime.NewManager(runtime.LocalDeps{APIPort: func() int { return 0 }, SetNeedRestart: func() {}}))

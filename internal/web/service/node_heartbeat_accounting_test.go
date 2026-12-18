@@ -364,8 +364,8 @@ func TestHeldBackReportSurvivesStatusHeartbeatAndClearsOnRecovery(t *testing.T) 
 		t.Skip("the fake core is a shell script")
 	}
 	db, node, _ := scheduledSharedFixture(t, filepath.Join(t.TempDir(), "sqlite-heldback.db"))
-	t.Setenv("XUI_BIN_FOLDER", t.TempDir())
-	t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_BIN_FOLDER", t.TempDir())
+	t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 	if err := os.WriteFile(xray.GetBinaryPath(), []byte(fakeXrayCore("26.11.9", true)), 0o755); err != nil {
 		t.Fatal(err)
 	}

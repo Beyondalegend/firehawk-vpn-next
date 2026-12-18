@@ -33,7 +33,7 @@ func legacyMembershipFixture(t *testing.T, columnExists bool) (string, *gorm.DB)
 	}
 	t.Cleanup(release)
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
 	path := filepath.Join(dir, "x-ui.db")
 	dialect := sqlite.Open(path)
 	if config.GetDBKind() == DialectPostgres {
@@ -216,7 +216,7 @@ func TestClientInboundIncarnationFailureBlocksPublication(t *testing.T) {
 }
 
 func TestClientInboundIncarnationSQLiteBackupRestore(t *testing.T) {
-	t.Setenv("XUI_DB_TYPE", "sqlite")
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
 	source, _ := legacyMembershipFixture(t, false)
 	dump := filepath.Join(t.TempDir(), "legacy.sql")
 	if err := DumpSQLite(source, dump); err != nil {

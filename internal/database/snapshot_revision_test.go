@@ -19,12 +19,12 @@ func TestSnapshotRevisionsDirectWritesAndRollback(t *testing.T) {
 		t.Run(dialect, func(t *testing.T) {
 			driver := sqlite.Open(filepath.Join(t.TempDir(), "revisions.db"))
 			if dialect == "postgres" {
-				dsn := os.Getenv("XUI_TEST_PG_DSN")
+				dsn := os.Getenv("FIREHAWK_TEST_PG_DSN")
 				if dsn == "" {
-					dsn = os.Getenv("XUI_DB_DSN")
+					dsn = os.Getenv("FIREHAWK_DB_DSN")
 				}
 				if dsn == "" {
-					t.Skip("set XUI_TEST_PG_DSN for PostgreSQL")
+					t.Skip("set FIREHAWK_TEST_PG_DSN for PostgreSQL")
 				}
 				driver = postgres.Open(dsn)
 			}

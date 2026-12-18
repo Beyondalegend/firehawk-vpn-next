@@ -33,9 +33,9 @@ const tagRenameTemplate = `{
 
 func initInboundTagTestDB(t *testing.T) {
 	t.Helper()
-	t.Setenv("XUI_DB_TYPE", "sqlite")
+	t.Setenv("FIREHAWK_DB_TYPE", "sqlite")
 	dir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dir)
 	dbtest.InitDB(t, filepath.Join(dir, "x-ui.db"))
 }
 

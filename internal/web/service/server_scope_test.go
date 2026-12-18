@@ -17,7 +17,7 @@ import (
 
 func TestContainerStatusOnlyOverridesCPUSwapAndUptime(t *testing.T) {
 	root := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", root)
+	t.Setenv("FIREHAWK_DB_FOLDER", root)
 	dbtest.InitDB(t, filepath.Join(root, "test.db"))
 	sys.SelfRSS()
 	proc, cg := filepath.Join(root, "proc"), filepath.Join(root, "cg")

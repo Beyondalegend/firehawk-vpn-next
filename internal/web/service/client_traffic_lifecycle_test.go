@@ -19,7 +19,7 @@ import (
 )
 
 func TestClientTrafficLifecyclePostgres(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires a disposable PostgreSQL database")
 	}
 	for _, test := range []struct {

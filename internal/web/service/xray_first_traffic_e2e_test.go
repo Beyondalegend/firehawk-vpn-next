@@ -43,8 +43,8 @@ func TestManagedXrayFirstTrafficAfterStartAndReplacement(t *testing.T) {
 	}
 	db := initTrafficTestDB(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	t.Cleanup(func() {
 		if t.Failed() {
 			data, _ := os.ReadFile(filepath.Join(dir, "error.log"))
@@ -162,8 +162,8 @@ func TestManagedXrayKeepsTrafficWhenColdReplacementIsRejected(t *testing.T) {
 		t.Skip("set XRAY_E2E_BINARY to run real-core recovery")
 	}
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	if err := os.Symlink(bin, filepath.Join(dir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
@@ -238,8 +238,8 @@ func TestManagedXrayTuicRelayReconcileKeepsAuthorizationAndTraffic(t *testing.T)
 	}
 	setupConflictDB(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	if err := os.Symlink(bin, filepath.Join(dir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
@@ -405,8 +405,8 @@ func TestManagedXrayVerifiedStartupVariantsAndSamePortFence(t *testing.T) {
 	setupConflictDB(t)
 	resetXrayAdmissionGlobals(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	if err := os.Symlink(bin, filepath.Join(dir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
@@ -601,8 +601,8 @@ func TestManagedXrayVerifiedStartupXHTTP3UnixAndMultiInbound(t *testing.T) {
 	setupConflictDB(t)
 	resetXrayAdmissionGlobals(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	if err := os.Symlink(bin, filepath.Join(dir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}
@@ -681,8 +681,8 @@ func TestManagedXrayOwnershipUnavailableFailsClosedAndReconciles(t *testing.T) {
 	setupConflictDB(t)
 	resetXrayAdmissionGlobals(t)
 	dir := t.TempDir()
-	t.Setenv("XUI_BIN_FOLDER", dir)
-	t.Setenv("XUI_LOG_FOLDER", dir)
+	t.Setenv("FIREHAWK_BIN_FOLDER", dir)
+	t.Setenv("FIREHAWK_LOG_FOLDER", dir)
 	if err := os.Symlink(bin, filepath.Join(dir, xray.GetBinaryName())); err != nil {
 		t.Fatal(err)
 	}

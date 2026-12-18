@@ -14,7 +14,7 @@ import (
 // leave clean inbounds byte-for-byte untouched.
 func TestDedupeInboundSettingsClients_CollapsesDuplicateEmails(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	if err := InitDB(filepath.Join(dbDir, "x-ui.db")); err != nil {
 		t.Fatalf("InitDB failed: %v", err)
 	}

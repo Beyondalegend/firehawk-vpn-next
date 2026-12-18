@@ -179,11 +179,11 @@ func TestUpdateXray(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dbDir := t.TempDir()
-			t.Setenv("XUI_DB_FOLDER", dbDir)
+			t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 			dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 			binFolder := t.TempDir()
-			t.Setenv("XUI_BIN_FOLDER", binFolder)
-			t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+			t.Setenv("FIREHAWK_BIN_FOLDER", binFolder)
+			t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 
 			binary := filepath.Join(binFolder, xray.GetBinaryName())
 			if err := os.WriteFile(binary, []byte(installed), 0o755); err != nil {
@@ -437,7 +437,7 @@ func TestXrayRecoveryWithSingleDBConnection(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("fake core is a POSIX shell script")
 	}
-	t.Setenv("XUI_DB_MAX_OPEN_CONNS", "1")
+	t.Setenv("FIREHAWK_DB_MAX_OPEN_CONNS", "1")
 	testRestartXrayRecovery(t, nil, false)
 }
 

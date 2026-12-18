@@ -20,13 +20,13 @@ import (
 	"gorm.io/gorm"
 )
 
-// setupScaleDB opens package-isolated PostgreSQL or opt-in SQLite (XUI_SCALE_TEST); otherwise it skips.
-// XUI_SCALE_DB_PATH preserves SQLite for manual smoke runs instead of temporary-file cleanup.
+// setupScaleDB opens package-isolated PostgreSQL or opt-in SQLite (FIREHAWK_SCALE_TEST); otherwise it skips.
+// FIREHAWK_SCALE_DB_PATH preserves SQLite for manual smoke runs instead of temporary-file cleanup.
 func setupScaleDB(t testing.TB) {
 	t.Helper()
 	xuilogger.InitLogger(logging.ERROR)
 
-	if os.Getenv("XUI_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("XUI_DB_DSN")) != "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") == "postgres" && strings.TrimSpace(os.Getenv("FIREHAWK_DB_DSN")) != "" {
 		if err := database.InitDB(""); err != nil {
 			t.Fatalf("InitDB(postgres): %v", err)
 		}
@@ -34,9 +34,9 @@ func setupScaleDB(t testing.TB) {
 		return
 	}
 
-	switch strings.ToLower(strings.TrimSpace(os.Getenv("XUI_SCALE_TEST"))) {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_TEST"))) {
 	case "1", "true", "yes":
-		dbPath := strings.TrimSpace(os.Getenv("XUI_SCALE_DB_PATH"))
+		dbPath := strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_DB_PATH"))
 		if dbPath == "" {
 			dbPath = filepath.Join(t.TempDir(), "scale.db")
 		}
@@ -44,14 +44,14 @@ func setupScaleDB(t testing.TB) {
 		return
 	}
 
-	t.Skip("set XUI_SCALE_TEST=1 (sqlite) or XUI_DB_TYPE=postgres + XUI_DB_DSN (postgres) to run the scale benchmark")
+	t.Skip("set FIREHAWK_SCALE_TEST=1 (sqlite) or FIREHAWK_DB_TYPE=postgres + FIREHAWK_DB_DSN (postgres) to run the scale benchmark")
 }
 
-// scaleSizes returns the default size ladder unless XUI_SCALE_SIZES overrides
+// scaleSizes returns the default size ladder unless FIREHAWK_SCALE_SIZES overrides
 // it with a comma-separated list (e.g. "500000" or "10000,100000,500000").
 func scaleSizes(t *testing.T, def ...int) []int {
 	t.Helper()
-	raw := strings.TrimSpace(os.Getenv("XUI_SCALE_SIZES"))
+	raw := strings.TrimSpace(os.Getenv("FIREHAWK_SCALE_SIZES"))
 	if raw == "" {
 		return def
 	}
@@ -63,7 +63,7 @@ func scaleSizes(t *testing.T, def ...int) []int {
 		}
 		n, err := strconv.Atoi(part)
 		if err != nil || n <= 0 {
-			t.Fatalf("XUI_SCALE_SIZES: invalid size %q", part)
+			t.Fatalf("FIREHAWK_SCALE_SIZES: invalid size %q", part)
 		}
 		out = append(out, n)
 	}

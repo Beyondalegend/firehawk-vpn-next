@@ -1884,7 +1884,7 @@ export const EXAMPLES: Record<string, unknown> = {
         "detail": "awg"
       }
     ],
-    "installCommand": "sudo /usr/local/x-ui/x-ui install-awg-kernel",
+    "installCommand": "sudo /opt/firehawk-vpn/firehawk-vpn install-awg-kernel",
     "ready": false
   },
   "RealityScanResult": {

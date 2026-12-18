@@ -25,7 +25,7 @@ import (
 func seedPartlyApplyingClient(t *testing.T, email string, basePort int) (healthyID, brokenID int) {
 	t.Helper()
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 
 	db := database.GetDB()
@@ -182,7 +182,7 @@ func TestBulkDeleteHandlerRestartsAfterFailedFinalization(t *testing.T) {
 // after the clients are committed, so its failure must not discard their restart.
 func TestImportHandlerFlagsRestartWhenTrafficRestoreFails(t *testing.T) {
 	dbDir := t.TempDir()
-	t.Setenv("XUI_DB_FOLDER", dbDir)
+	t.Setenv("FIREHAWK_DB_FOLDER", dbDir)
 	dbtest.InitDB(t, filepath.Join(dbDir, "x-ui.db"))
 	db := database.GetDB()
 	ib := &model.Inbound{

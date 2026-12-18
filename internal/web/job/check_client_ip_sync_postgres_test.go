@@ -159,7 +159,7 @@ func processObservedCreateConflictPreservesUnion(t *testing.T) {
 }
 
 func TestClientIpSyncPostgresScanner(t *testing.T) {
-	if os.Getenv("XUI_DB_TYPE") != "postgres" || os.Getenv("XUI_DB_DSN") == "" {
+	if os.Getenv("FIREHAWK_DB_TYPE") != "postgres" || os.Getenv("FIREHAWK_DB_DSN") == "" {
 		t.Skip("requires PostgreSQL")
 	}
 	for _, tc := range []struct {
@@ -177,7 +177,7 @@ func TestClientIpSyncPostgresScanner(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(cleanup)
-			t.Setenv("XUI_LOG_FOLDER", t.TempDir())
+			t.Setenv("FIREHAWK_LOG_FOLDER", t.TempDir())
 			loggerInitOnce.Do(func() { xuilogger.InitLogger(logging.ERROR) })
 			t.Cleanup(func() { _ = database.CloseDB() })
 			if err := database.InitDB(""); err != nil {
