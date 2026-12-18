@@ -42,11 +42,7 @@ import { useCommandPalette } from '@/components/command-palette/useCommandPalett
 import { PANEL_ROUTES } from '@/routes/panelRoutes';
 import './AppSidebar.css';
 
-const DONATE_URL = 'https://donate.sanaei.dev/';
-// The palette listens for Ctrl as well as Cmd, so the chip must not show a
-// Mac glyph to the Linux and Windows operators who are most of this panel's.
 const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
-const DOCS_URL = 'https://docs.sanaei.dev/';
 const TELEGRAM_URL = 'https://t.me/Firehawkvpn';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;
@@ -55,13 +51,14 @@ const SIDEBAR_PINNED_KEY = 'sidebar-pinned';
 
 let hoveredAcrossRemounts = false;
 
-function DonateButton({ ariaLabel }: { ariaLabel: string }) {
+function SupportButton({ href, ariaLabel }: { href: string; ariaLabel: string }) {
+  if (!href) return null;
   return (
     <a
-      href={DONATE_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="sidebar-donate"
+      className="sidebar-docs"
       aria-label={ariaLabel}
       title={ariaLabel}
     >
@@ -70,10 +67,11 @@ function DonateButton({ ariaLabel }: { ariaLabel: string }) {
   );
 }
 
-function DocsButton({ ariaLabel }: { ariaLabel: string }) {
+function DocsButton({ href, ariaLabel }: { href: string; ariaLabel: string }) {
+  if (!href) return null;
   return (
     <a
-      href={DOCS_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="sidebar-docs"
@@ -176,6 +174,8 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
   const { allSetting } = useAllSettings();
   const showSubFormats = !!(allSetting.subJsonEnable || allSetting.subClashEnable);
   const showSubBalancers = !!allSetting.subJsonEnable;
+  const supportUrl = (allSetting.subSupportUrl || '').trim();
+  const docsUrl = '';
 
   const [hovered, setHovered] = useState(() => hoveredAcrossRemounts);
   const [pinned, setPinned] = useState(readSidebarPinned);
@@ -419,8 +419,8 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
               >
                 {pinned ? <PushpinFilled aria-hidden /> : <PushpinOutlined aria-hidden />}
               </button>
-              <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
-              <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
+              <DocsButton href={docsUrl} ariaLabel={t('menu.docs') || 'Documentation'} />
+              <SupportButton href={supportUrl} ariaLabel={t('menu.donate') || 'Support'} />
               <ThemeCycleButton
                 id="theme-cycle"
                 mode={mode}
@@ -506,8 +506,8 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
             <span className="drawer-brand">Firehawk VPN</span>
           </div>
           <div className="drawer-header-actions">
-            <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
-            <DonateButton ariaLabel={t('menu.donate') || 'Donate'} />
+            <DocsButton href={docsUrl} ariaLabel={t('menu.docs') || 'Documentation'} />
+            <SupportButton href={supportUrl} ariaLabel={t('menu.donate') || 'Support'} />
             <ThemeCycleButton
               id="theme-cycle-drawer"
               mode={mode}

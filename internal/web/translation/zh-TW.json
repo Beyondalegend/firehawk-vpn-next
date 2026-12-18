@@ -1572,7 +1572,6 @@
       "subAnnounceDesc": "VPN 用戶端中顯示的公告文字。支援用戶端身分權杖：{{EMAIL}}、{{ID}}、{{SHORT_ID}}、{{SUB_ID}}、{{TELEGRAM_ID}}。",
       "subThemeDir": "訂閱主題目錄",
       "subThemeDirDesc": "包含自訂訂閱頁面範本 (index.html/sub.html) 的資料夾的絕對路徑（例如 /etc/firehawk-vpn/sub_templates/my-theme/）。留空則使用預設頁面。",
-      "subThemeDirDocs": "範本指南 ↗",
       "subEnableRouting": "啟用路由",
       "happLinkEnable": "加密訂閱連結",
       "happLinkEnableDesc": "允許在客戶端 QR 碼視窗產生 Happ 加密連結，訂閱網址在本地處理。",

@@ -1706,7 +1706,6 @@
       "subAnnounceDesc": "Text oznámenia vo VPN klientovi. Podporuje premenné identity klienta: {{EMAIL}}, {{ID}}, {{SHORT_ID}}, {{SUB_ID}}, {{TELEGRAM_ID}}.",
       "subThemeDir": "Priečinok vzhľadu odberu",
       "subThemeDirDesc": "Absolútna cesta k priečinku s vlastnou šablónou klientskej stránky index.html/sub.html (napr. /etc/firehawk-vpn/sub_templates/my-theme/). Prázdne pole použije predvolenú stránku.",
-      "subThemeDirDocs": "Návod na šablóny ↗",
       "subEnableRouting": "Zapnúť smerovanie",
       "happLinkEnable": "Šifrované odkazy na odber",
       "happLinkEnableDesc": "Umožní vytvárať šifrované odkazy Happ v okne QR kódu klienta. URL odberov sa spracúvajú miestne.",
