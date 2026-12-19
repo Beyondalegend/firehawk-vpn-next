@@ -1355,23 +1355,20 @@ func writeFileAtomic(path string, data []byte, perm os.FileMode) (err error) {
 var renameFile = os.Rename
 
 func (p *process) startCommand(cmd *exec.Cmd) error {
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-
-	attachChildLifetime(cmd)
 	done := make(chan struct{})
-	p.mu.Lock()
-	p.cmd = cmd
-	p.done = done
-	p.pid = cmd.Process.Pid
-	p.processState = nil
-	p.exitErr = nil
-	p.intentionalStop.Store(false)
-	p.mu.Unlock()
-
-	go p.waitForCommand(cmd, done)
-	return nil
+	return startAndWaitWithLifetime(cmd, func() {
+		attachChildLifetime(cmd)
+		p.mu.Lock()
+		p.cmd = cmd
+		p.done = done
+		p.pid = cmd.Process.Pid
+		p.processState = nil
+		p.exitErr = nil
+		p.intentionalStop.Store(false)
+		p.mu.Unlock()
+	}, func(err error) {
+		p.finishCommand(cmd, done, err)
+	})
 }
 
 func (p *process) setExitErr(err error) {
@@ -1380,13 +1377,11 @@ func (p *process) setExitErr(err error) {
 	p.mu.Unlock()
 }
 
-func (p *process) waitForCommand(cmd *exec.Cmd, done chan struct{}) {
+func (p *process) finishCommand(cmd *exec.Cmd, done chan struct{}, err error) {
 	defer func() {
 		p.Retire()
 		close(done)
 	}()
-
-	err := cmd.Wait()
 	p.mu.Lock()
 	p.processState = cmd.ProcessState
 	p.mu.Unlock()

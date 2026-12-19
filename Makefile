@@ -61,6 +61,13 @@ race: dist-stub ## Go tests with the race detector (needs a C compiler)
 .PHONY: node-e2e
 # Two real panel processes (master + node); test-go only runs nodee2e as a skip.
 BINARY ?= firehawk-vpn
+PKG_MOD = github.com/mhsanaei/3x-ui/v3
+BUILD_COMMIT ?= $(shell git rev-parse --short=8 HEAD 2>/dev/null || true)
+BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+PRODUCT_VER ?= $(shell cat internal/config/product_version 2>/dev/null || echo 2.0.0-dev)
+CORE_VER ?= $(shell cat internal/config/version 2>/dev/null || echo 3.12.0)
+CORE_COMMIT ?= $(shell cat internal/config/foundation_commit 2>/dev/null || echo 3aea3db9)
+LDFLAGS = -trimpath -buildvcs=false -ldflags "-w -s $(if $(BUILD_COMMIT),-X $(PKG_MOD)/internal/config.buildCommit=$(BUILD_COMMIT),) -X $(PKG_MOD)/internal/config.buildDate=$(BUILD_DATE)"
 NODE_E2E_BIN = $(CURDIR)/.cache/node-e2e/$(BINARY)$(shell go env GOEXE)
 node-e2e: dist-stub ## Master+node sync end to end with two real panel processes
 	go build -o $(NODE_E2E_BIN) .
@@ -96,11 +103,36 @@ build-fe: ## Build the Vite bundles into internal/web/dist
 
 .PHONY: build-bin
 build-bin: dist-stub ## Build the native firehawk-vpn Linux binary
-	CGO_ENABLED=1 go build -trimpath -o $(BINARY)$(shell go env GOEXE) .
+	CGO_ENABLED=1 go build $(LDFLAGS) -o $(BINARY)$(shell go env GOEXE) .
+
+.PHONY: package-linux
+package-linux: build-fe ## Package firehawk-vpn-linux-<arch>.tar.gz + sha256 (optional MINISIGN_SECRET_KEY)
+	@set -euo pipefail; \
+	ARCH=$$(go env GOARCH); \
+	STAGE=$$(mktemp -d); trap 'rm -rf "$$STAGE"' EXIT; \
+	CGO_ENABLED=1 go build $(LDFLAGS) -o "$$STAGE/firehawk-vpn" .; \
+	test -x "$$STAGE/firehawk-vpn"; \
+	mkdir -p "$$STAGE/deploy/systemd" "$$STAGE/deploy/nginx"; \
+	cp deploy/systemd/firehawk-vpn.service deploy/systemd/10-network-admin.conf.example deploy/systemd/20-syscall-filter.conf.example deploy/systemd/PRIVILEGE_MATRIX.md "$$STAGE/deploy/systemd/"; \
+	cp deploy/nginx/firehawk-vpn.conf.template "$$STAGE/deploy/nginx/"; \
+	cp deploy/firehawk-vpn-cli.sh "$$STAGE/deploy/"; \
+	cp install.sh update.sh LICENSE UPSTREAM.md "$$STAGE/"; \
+	chmod 0644 "$$STAGE/deploy/systemd/"* "$$STAGE/deploy/nginx/"* "$$STAGE/LICENSE" "$$STAGE/UPSTREAM.md"; \
+	chmod 0755 "$$STAGE/install.sh" "$$STAGE/update.sh" "$$STAGE/deploy/firehawk-vpn-cli.sh" "$$STAGE/firehawk-vpn"; \
+	printf '{"product":"Firehawk VPN","version":"%s","coreVersion":"%s","coreCommit":"%s","commit":"%s","buildDate":"%s","arch":"%s","pinnedXrayVersion":"v26.11.9"}\n' \
+		"$(PRODUCT_VER)" "$(CORE_VER)" "$(CORE_COMMIT)" "$(BUILD_COMMIT)" "$(BUILD_DATE)" "$$ARCH" > "$$STAGE/VERSION.json"; \
+	mkdir -p dist-release; \
+	TAR="dist-release/firehawk-vpn-linux-$${ARCH}.tar.gz"; \
+	tar -C "$$STAGE" -czf "$$TAR" .; \
+	(cd dist-release && sha256sum "firehawk-vpn-linux-$${ARCH}.tar.gz" > "firehawk-vpn-linux-$${ARCH}.tar.gz.sha256"); \
+	if [ -n "$${MINISIGN_SECRET_KEY:-}" ] && command -v minisign >/dev/null 2>&1; then \
+		minisign -Sm "$$TAR" -s "$$MINISIGN_SECRET_KEY" -x "$${TAR}.minisig"; \
+	fi; \
+	ls -lh "$$TAR" "$${TAR}.sha256"
 
 .PHONY: build
 build: build-fe ## Build the frontend then the Go binary
-	CGO_ENABLED=1 go build -trimpath -o $(BINARY)$(shell go env GOEXE) .
+	CGO_ENABLED=1 go build $(LDFLAGS) -o $(BINARY)$(shell go env GOEXE) .
 	go build ./...
 
 .PHONY: build-storybook

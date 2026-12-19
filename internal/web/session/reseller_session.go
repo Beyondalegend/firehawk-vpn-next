@@ -6,6 +6,7 @@ import (
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
@@ -29,12 +30,51 @@ func SetLoginReseller(c *gin.Context, r *model.Reseller) error {
 	return s.Save()
 }
 
-// ClearResellerSession removes reseller identity keys from the session.
+// ClearResellerSession removes reseller identity keys and expires the session cookie.
 func ClearResellerSession(c *gin.Context) error {
 	s := sessions.Default(c)
 	s.Delete(resellerUserKey)
 	s.Delete(resellerEpochKey)
-	return s.Save()
+	cookiePath := c.GetString("base_path")
+	if cookiePath == "" {
+		cookiePath = "/"
+	}
+	secure := c.Request.TLS != nil
+	s.Options(sessions.Options{
+		Path:     cookiePath,
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   secure,
+		SameSite: http.SameSiteLaxMode,
+	})
+	if err := s.Save(); err != nil {
+		return err
+	}
+	if cookiePath != "/" {
+		http.SetCookie(c.Writer, &http.Cookie{
+			Name:     sessionCookieName,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			Expires:  time.Unix(0, 0),
+			HttpOnly: true,
+			Secure:   secure,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
+	return nil
+}
+
+// BumpResellerLoginEpoch invalidates all previously issued cookies for the reseller.
+func BumpResellerLoginEpoch(id int) error {
+	db := database.GetDB()
+	if db == nil {
+		return nil
+	}
+	return db.Model(&model.Reseller{}).
+		Where("id = ?", id).
+		Update("login_epoch", gorm.Expr("login_epoch + 1")).
+		Error
 }
 
 // GetLoginReseller resolves the authenticated reseller and validates active status,

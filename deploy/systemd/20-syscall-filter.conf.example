@@ -1,0 +1,8 @@
+# Optional syscall filter drop-in for Firehawk VPN Next.
+# Installed automatically by install.sh ONLY when systemd >= 239 is detected.
+# Older systemd releases reject @system-service and fail to start the unit.
+
+[Service]
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

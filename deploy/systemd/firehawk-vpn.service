@@ -57,9 +57,8 @@ RestrictSUIDSGID=yes
 RestrictNamespaces=yes
 UMask=0077
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
-SystemCallArchitectures=native
-SystemCallFilter=@system-service
-SystemCallErrorNumber=EPERM
+# SystemCallFilter=@system-service is installed via version-gated drop-in
+# 20-syscall-filter.conf when systemd >= 239 is detected.
 
 [Install]
 WantedBy=multi-user.target

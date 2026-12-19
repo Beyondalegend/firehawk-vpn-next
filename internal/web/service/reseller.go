@@ -9,14 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/random"
 )
 
 const (
@@ -127,26 +125,31 @@ type ResellerSummary struct {
 }
 
 type ResellerClientView struct {
-	ClientId   int    `json:"clientId"`
-	Email      string `json:"email"`
-	SubID      string `json:"subId"`
-	UUID       string `json:"uuid"`
-	Enable     bool   `json:"enable"`
-	TotalGB    int64  `json:"totalGB"`
-	ExpiryTime int64  `json:"expiryTime"`
-	InboundIds []int  `json:"inboundIds"`
-	UsedBytes  int64  `json:"usedBytes"`
-	CreatedAt  int64  `json:"createdAt"`
+	ClientId      int    `json:"clientId"`
+	Email         string `json:"email"`
+	SubID         string `json:"subId"`
+	UUID          string `json:"uuid"`
+	Enable        bool   `json:"enable"`
+	TotalGB       int64  `json:"totalGB"`
+	ExpiryTime    int64  `json:"expiryTime"`
+	InboundIds    []int  `json:"inboundIds"`
+	UsedBytes     int64  `json:"usedBytes"`
+	SyncState     string `json:"syncState"`
+	LastSyncError string `json:"lastSyncError,omitempty"`
+	LastSyncAt    int64  `json:"lastSyncAt"`
+	LastOpId      int    `json:"lastOpId"`
+	CreatedAt     int64  `json:"createdAt"`
 }
 
 type ResellerCreateClientInput struct {
-	Email      string
-	InboundIDs []int
-	QuotaGB    int64
-	Months     int
-	ExpiryTime int64
-	Enable     *bool
-	Comment    string
+	Email          string
+	InboundIDs     []int
+	QuotaGB        int64
+	Months         int
+	ExpiryTime     int64
+	Enable         *bool
+	Comment        string
+	IdempotencyKey string
 }
 
 type ResellerUpdateClientInput struct {
@@ -165,7 +168,9 @@ type AllowedInboundView struct {
 }
 
 type ResellerService struct {
-	dbOverride *gorm.DB
+	dbOverride        *gorm.DB
+	runtimeAdapter    ResellerRuntimeAdapter
+	clientProvisioner ResellerClientProvisioner
 }
 
 func NewResellerService() *ResellerService {
@@ -281,31 +286,81 @@ func minAllowedBalance(r *model.Reseller) int64 {
 	return 0
 }
 
-// CalculateClientCostCents computes pricing strictly server-side in integer minor units.
-func CalculateClientCostCents(r *model.Reseller, quotaGB int64, months int) int64 {
+// dummyBcryptHash is evaluated when an authentication lookup misses so unknown
+// usernames take comparable time to wrong passwords.
+const dummyBcryptHash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
+
+func mulInt64Checked(a, b int64) (int64, error) {
+	if a < 0 || b < 0 {
+		return 0, ErrInvalidInput
+	}
+	if a == 0 || b == 0 {
+		return 0, nil
+	}
+	if a > math.MaxInt64/b {
+		return 0, ErrInvalidInput
+	}
+	return a * b, nil
+}
+
+func addInt64Checked(a, b int64) (int64, error) {
+	if b > 0 && a > math.MaxInt64-b {
+		return 0, ErrInvalidInput
+	}
+	if b < 0 && a < math.MinInt64-b {
+		return 0, ErrInvalidInput
+	}
+	return a + b, nil
+}
+
+// CalculateClientCostCentsChecked computes pricing strictly server-side in integer
+// minor units and fails closed on negative inputs or int64 overflow.
+func CalculateClientCostCentsChecked(r *model.Reseller, quotaGB int64, months int) (int64, error) {
 	if r == nil {
-		return 0
+		return 0, nil
 	}
-	if quotaGB < 0 {
-		quotaGB = 0
-	}
-	if months < 0 {
-		months = 0
+	if quotaGB < 0 || months < 0 {
+		return 0, ErrInvalidInput
 	}
 	var total int64
 	if r.BaseClientFeeCents > 0 {
-		total += r.BaseClientFeeCents
+		var err error
+		total, err = addInt64Checked(total, r.BaseClientFeeCents)
+		if err != nil {
+			return 0, err
+		}
 	}
 	if r.PricePerGBCents > 0 && quotaGB > 0 {
-		total += quotaGB * r.PricePerGBCents
+		gbCost, err := mulInt64Checked(quotaGB, r.PricePerGBCents)
+		if err != nil {
+			return 0, err
+		}
+		total, err = addInt64Checked(total, gbCost)
+		if err != nil {
+			return 0, err
+		}
 	}
 	if r.PricePerMonthCents > 0 && months > 0 {
-		total += int64(months) * r.PricePerMonthCents
+		monthCost, err := mulInt64Checked(int64(months), r.PricePerMonthCents)
+		if err != nil {
+			return 0, err
+		}
+		total, err = addInt64Checked(total, monthCost)
+		if err != nil {
+			return 0, err
+		}
 	}
-	if total < 0 {
+	return total, nil
+}
+
+// CalculateClientCostCents is kept for read-only helpers; mutating billing paths
+// must use CalculateClientCostCentsChecked so overflow never silently becomes 0.
+func CalculateClientCostCents(r *model.Reseller, quotaGB int64, months int) int64 {
+	cost, err := CalculateClientCostCentsChecked(r, quotaGB, months)
+	if err != nil {
 		return 0
 	}
-	return total
+	return cost
 }
 
 func (s *ResellerService) CreateReseller(in ResellerCreateInput, meta AuditMeta) (*model.Reseller, error) {
@@ -380,6 +435,7 @@ func (s *ResellerService) Authenticate(username, password, ip, userAgent string)
 	}
 	var r model.Reseller
 	if err := s.db().Where("username = ?", username).First(&r).Error; err != nil {
+		_ = crypto.CheckPasswordHash(dummyBcryptHash, password)
 		return nil, ErrInvalidCredentials
 	}
 	meta := AuditMeta{ActorType: ActorReseller, ActorID: r.Id, IP: ip, UserAgent: userAgent}
@@ -712,18 +768,19 @@ func (s *ResellerService) ListAuditLogs(resellerID int, limit, offset int) ([]mo
 }
 
 func (s *ResellerService) computeResellerTrafficUsed(tx *gorm.DB, resellerID int) (int64, error) {
-	var sum int64
-	err := tx.Raw(`
-		SELECT COALESCE(SUM(COALESCE(gt.up, 0) + COALESCE(gt.down, 0)), 0)
+	var emails []string
+	if err := tx.Raw(`
+		SELECT cr.email
 		FROM reseller_clients rc
-		LEFT JOIN clients cr ON cr.id = rc.client_id
-		LEFT JOIN client_global_traffics gt ON gt.email = cr.email
-		WHERE rc.reseller_id = ?`, resellerID).Scan(&sum).Error
-	if err != nil {
-		// Graceful fallback if client_global_traffics is empty or not migrated in minimal unit DBs.
+		JOIN clients cr ON cr.id = rc.client_id
+		WHERE rc.reseller_id = ?`, resellerID).Scan(&emails).Error; err != nil {
 		return 0, nil
 	}
-	return sum, nil
+	var total int64
+	for _, email := range emails {
+		total += s.readClientUsedBytes(tx, email)
+	}
+	return total, nil
 }
 
 func (s *ResellerService) GetStats(resellerID int) (*ResellerStats, error) {
@@ -801,19 +858,22 @@ func (s *ResellerService) loadClientView(tx *gorm.DB, rc model.ResellerClient) (
 	for _, m := range memberships {
 		inbIDs = append(inbIDs, m.InboundId)
 	}
-	var used int64
-	_ = tx.Raw(`SELECT COALESCE(up, 0) + COALESCE(down, 0) FROM client_global_traffics WHERE email = ?`, cr.Email).Scan(&used).Error
+	used := s.readClientUsedBytes(tx, cr.Email)
 	return &ResellerClientView{
-		ClientId:   cr.Id,
-		Email:      cr.Email,
-		SubID:      cr.SubID,
-		UUID:       cr.UUID,
-		Enable:     cr.Enable,
-		TotalGB:    cr.TotalGB,
-		ExpiryTime: cr.ExpiryTime,
-		InboundIds: inbIDs,
-		UsedBytes:  used,
-		CreatedAt:  rc.CreatedAt,
+		ClientId:      cr.Id,
+		Email:         cr.Email,
+		SubID:         cr.SubID,
+		UUID:          cr.UUID,
+		Enable:        cr.Enable,
+		TotalGB:       cr.TotalGB,
+		ExpiryTime:    cr.ExpiryTime,
+		InboundIds:    inbIDs,
+		UsedBytes:     used,
+		SyncState:     rc.SyncState,
+		LastSyncError: rc.LastSyncError,
+		LastSyncAt:    rc.LastSyncAt,
+		LastOpId:      rc.LastOpId,
+		CreatedAt:     rc.CreatedAt,
 	}, nil
 }
 
@@ -839,275 +899,4 @@ func (s *ResellerService) GetClient(resellerID, clientID int) (*ResellerClientVi
 		return nil, ErrResellerClientFound
 	}
 	return s.loadClientView(s.db(), rc)
-}
-
-func (s *ResellerService) CreateClient(resellerID int, in ResellerCreateClientInput, meta AuditMeta) (*ResellerClientView, error) {
-	email := strings.TrimSpace(in.Email)
-	if email == "" || validateClientEmail(email) != nil {
-		return nil, ErrInvalidInput
-	}
-	if in.QuotaGB < 0 || in.Months < 0 {
-		return nil, ErrInvalidInput
-	}
-	var view *ResellerClientView
-	err := s.db().Transaction(func(tx *gorm.DB) error {
-		var r model.Reseller
-		if err := tx.First(&r, resellerID).Error; err != nil {
-			return ErrResellerNotFound
-		}
-		if !r.Active {
-			return ErrResellerSuspended
-		}
-		if r.ExpiryTime > 0 && r.ExpiryTime <= time.Now().UnixMilli() {
-			return ErrResellerExpired
-		}
-		if r.MaxClients > 0 {
-			var cur int64
-			if err := tx.Model(&model.ResellerClient{}).Where("reseller_id = ?", resellerID).Count(&cur).Error; err != nil {
-				return err
-			}
-			if cur >= int64(r.MaxClients) {
-				return ErrClientLimitReached
-			}
-		}
-		allowed := parseAllowedInbounds(r.AllowedInbounds)
-		for _, inbID := range in.InboundIDs {
-			if !slices.Contains(allowed, inbID) {
-				return ErrInboundNotAllowed
-			}
-		}
-		quotaBytes := in.QuotaGB * gbBytes
-		if r.TotalQuotaBytes > 0 {
-			used, _ := s.computeResellerTrafficUsed(tx, resellerID)
-			if r.QuotaMode == ResellerQuotaModeAllocation {
-				var allocated int64
-				_ = tx.Raw(`SELECT COALESCE(SUM(cr.total_gb), 0) FROM reseller_clients rc JOIN clients cr ON cr.id = rc.client_id WHERE rc.reseller_id = ?`, resellerID).Scan(&allocated)
-				if allocated+quotaBytes > r.TotalQuotaBytes {
-					return ErrQuotaExceeded
-				}
-			} else if used+r.ArchivedUsedBytes >= r.TotalQuotaBytes {
-				return ErrQuotaExceeded
-			}
-		}
-		var dup int64
-		if err := tx.Model(&model.ClientRecord{}).Where("email = ?", email).Count(&dup).Error; err != nil {
-			return err
-		}
-		if dup > 0 {
-			return ErrClientEmailExists
-		}
-		enable := true
-		if in.Enable != nil {
-			enable = *in.Enable
-		}
-		expiry := in.ExpiryTime
-		if expiry == 0 && in.Months > 0 {
-			expiry = time.Now().Add(time.Duration(in.Months) * 30 * 24 * time.Hour).UnixMilli()
-		}
-		now := time.Now().UnixMilli()
-		cr := model.ClientRecord{
-			Email:      email,
-			SubID:      random.Seq(16),
-			UUID:       uuid.NewString(),
-			Enable:     enable,
-			TotalGB:    quotaBytes,
-			ExpiryTime: expiry,
-			Comment:    strings.TrimSpace(in.Comment),
-			CreatedAt:  now,
-			UpdatedAt:  now,
-		}
-		if err := tx.Create(&cr).Error; err != nil {
-			return err
-		}
-		for _, inbID := range in.InboundIDs {
-			ci := model.ClientInbound{ClientId: cr.Id, InboundId: inbID}
-			if err := tx.Create(&ci).Error; err != nil {
-				return err
-			}
-		}
-		rc := model.ResellerClient{ResellerId: resellerID, ClientId: cr.Id, CreatedAt: now}
-		if err := tx.Create(&rc).Error; err != nil {
-			return err
-		}
-		cost := CalculateClientCostCents(&r, in.QuotaGB, in.Months)
-		if cost > 0 {
-			_, err := s.adjustBalanceTx(tx, resellerID, BalanceAdjustmentInput{
-				DeltaCents:  -cost,
-				Kind:        LedgerKindClientCreate,
-				RefType:     "client",
-				RefID:       fmt.Sprint(cr.Id),
-				Description: fmt.Sprintf("Create client %s (%dGB, %dmo)", cr.Email, in.QuotaGB, in.Months),
-			}, meta)
-			if err != nil {
-				return err
-			}
-		}
-		rid := resellerID
-		if err := recordAuditTx(tx, meta, &rid, "client.create", "client", fmt.Sprint(cr.Id), map[string]any{
-			"email":     cr.Email,
-			"quotaGB":   in.QuotaGB,
-			"months":    in.Months,
-			"costCents": cost,
-		}); err != nil {
-			return err
-		}
-		var err error
-		view, err = s.loadClientView(tx, rc)
-		return err
-	})
-	return view, err
-}
-
-func (s *ResellerService) UpdateClient(resellerID, clientID int, in ResellerUpdateClientInput, meta AuditMeta) (*ResellerClientView, error) {
-	var view *ResellerClientView
-	err := s.db().Transaction(func(tx *gorm.DB) error {
-		var rc model.ResellerClient
-		if err := tx.Where("reseller_id = ? AND client_id = ?", resellerID, clientID).First(&rc).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var cr model.ClientRecord
-		if err := tx.First(&cr, clientID).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var r model.Reseller
-		if err := tx.First(&r, resellerID).Error; err != nil {
-			return ErrResellerNotFound
-		}
-		updates := map[string]any{"updated_at": time.Now().UnixMilli()}
-		if in.QuotaGB != nil {
-			if *in.QuotaGB < 0 {
-				return ErrInvalidInput
-			}
-			newBytes := *in.QuotaGB * gbBytes
-			if r.TotalQuotaBytes > 0 && r.QuotaMode == ResellerQuotaModeAllocation && newBytes > cr.TotalGB {
-				var allocated int64
-				_ = tx.Raw(`SELECT COALESCE(SUM(cr2.total_gb), 0) FROM reseller_clients rc2 JOIN clients cr2 ON cr2.id = rc2.client_id WHERE rc2.reseller_id = ?`, resellerID).Scan(&allocated)
-				if allocated+(newBytes-cr.TotalGB) > r.TotalQuotaBytes {
-					return ErrQuotaExceeded
-				}
-			}
-			updates["total_gb"] = newBytes
-		}
-		if in.ExpiryTime != nil {
-			updates["expiry_time"] = *in.ExpiryTime
-		}
-		if in.Enable != nil {
-			updates["enable"] = *in.Enable
-		}
-		if in.Comment != nil {
-			updates["comment"] = strings.TrimSpace(*in.Comment)
-		}
-		if err := tx.Model(&model.ClientRecord{}).Where("id = ?", clientID).Updates(updates).Error; err != nil {
-			return err
-		}
-		rid := resellerID
-		if err := recordAuditTx(tx, meta, &rid, "client.update", "client", fmt.Sprint(clientID), updates); err != nil {
-			return err
-		}
-		var err error
-		view, err = s.loadClientView(tx, rc)
-		return err
-	})
-	return view, err
-}
-
-func (s *ResellerService) RenewClient(resellerID, clientID int, addMonths int, addQuotaGB int64, meta AuditMeta) (*ResellerClientView, error) {
-	if addMonths < 0 || addQuotaGB < 0 || (addMonths == 0 && addQuotaGB == 0) {
-		return nil, ErrInvalidInput
-	}
-	var view *ResellerClientView
-	err := s.db().Transaction(func(tx *gorm.DB) error {
-		var rc model.ResellerClient
-		if err := tx.Where("reseller_id = ? AND client_id = ?", resellerID, clientID).First(&rc).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var cr model.ClientRecord
-		if err := tx.First(&cr, clientID).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var r model.Reseller
-		if err := tx.First(&r, resellerID).Error; err != nil {
-			return ErrResellerNotFound
-		}
-		baseExpiry := cr.ExpiryTime
-		now := time.Now().UnixMilli()
-		if baseExpiry < now {
-			baseExpiry = now
-		}
-		newExpiry := cr.ExpiryTime
-		if addMonths > 0 {
-			newExpiry = baseExpiry + int64(addMonths)*30*24*int64(time.Hour/time.Millisecond)
-		}
-		newQuota := cr.TotalGB + addQuotaGB*gbBytes
-		cost := int64(math.Max(0, float64(addQuotaGB*r.PricePerGBCents+int64(addMonths)*r.PricePerMonthCents)))
-		if cost > 0 {
-			_, err := s.adjustBalanceTx(tx, resellerID, BalanceAdjustmentInput{
-				DeltaCents:  -cost,
-				Kind:        LedgerKindClientRenew,
-				RefType:     "client",
-				RefID:       fmt.Sprint(clientID),
-				Description: fmt.Sprintf("Renew client %s (+%dGB, +%dmo)", cr.Email, addQuotaGB, addMonths),
-			}, meta)
-			if err != nil {
-				return err
-			}
-		}
-		if err := tx.Model(&model.ClientRecord{}).Where("id = ?", clientID).Updates(map[string]any{
-			"expiry_time": newExpiry,
-			"total_gb":    newQuota,
-			"enable":      true,
-			"updated_at":  now,
-		}).Error; err != nil {
-			return err
-		}
-		rid := resellerID
-		if err := recordAuditTx(tx, meta, &rid, "client.renew", "client", fmt.Sprint(clientID), map[string]any{
-			"addMonths":  addMonths,
-			"addQuotaGB": addQuotaGB,
-			"costCents":  cost,
-		}); err != nil {
-			return err
-		}
-		var err error
-		view, err = s.loadClientView(tx, rc)
-		return err
-	})
-	return view, err
-}
-
-func (s *ResellerService) DeleteClient(resellerID, clientID int, meta AuditMeta) error {
-	return s.db().Transaction(func(tx *gorm.DB) error {
-		var rc model.ResellerClient
-		if err := tx.Where("reseller_id = ? AND client_id = ?", resellerID, clientID).First(&rc).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var cr model.ClientRecord
-		if err := tx.First(&cr, clientID).Error; err != nil {
-			return ErrResellerClientFound
-		}
-		var used int64
-		_ = tx.Raw(`SELECT COALESCE(up, 0) + COALESCE(down, 0) FROM client_global_traffics WHERE email = ?`, cr.Email).Scan(&used).Error
-		if used > 0 {
-			if err := tx.Model(&model.Reseller{}).Where("id = ?", resellerID).Updates(map[string]any{
-				"archived_used_bytes": gorm.Expr("archived_used_bytes + ?", used),
-				"updated_at":          time.Now().UnixMilli(),
-			}).Error; err != nil {
-				return err
-			}
-		}
-		if err := tx.Where("client_id = ?", clientID).Delete(&model.ClientInbound{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Where("reseller_id = ? AND client_id = ?", resellerID, clientID).Delete(&model.ResellerClient{}).Error; err != nil {
-			return err
-		}
-		if err := tx.Delete(&model.ClientRecord{}, clientID).Error; err != nil {
-			return err
-		}
-		rid := resellerID
-		return recordAuditTx(tx, meta, &rid, "client.delete", "client", fmt.Sprint(clientID), map[string]any{
-			"email":         cr.Email,
-			"archivedBytes": used,
-		})
-	})
 }

@@ -65,3 +65,17 @@ func attachChildLifetime(cmd *exec.Cmd) {
 		logger.Warning("xray: AssignProcessToJobObject failed:", err)
 	}
 }
+
+func startAndWaitWithLifetime(cmd *exec.Cmd, onStarted func(), onExited func(error)) error {
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	onStarted()
+	go func() {
+		onExited(cmd.Wait())
+	}()
+	return nil
+}
+
+// KillStrayXrayProcesses is a no-op on Windows (Job Object handles child lifetime).
+func KillStrayXrayProcesses(_ string) int { return 0 }

@@ -353,3 +353,26 @@ func TestGetUpdateStatus(t *testing.T) {
 		t.Fatalf("unrecognized state normalizes to pending: State = %q, want %q", got.State, updateStatePending)
 	}
 }
+
+func TestSelfUpdateDisabledAndNoUpstreamFetch(t *testing.T) {
+	svc := &PanelService{}
+	if _, err := svc.StartUpdate(); err != ErrSelfUpdateDisabled {
+		t.Fatalf("StartUpdate() err = %v, want ErrSelfUpdateDisabled", err)
+	}
+	if _, err := svc.StartUpdateChannel(true); err != ErrSelfUpdateDisabled {
+		t.Fatalf("StartUpdateChannel(true) err = %v, want ErrSelfUpdateDisabled", err)
+	}
+	if _, err := downloadPanelUpdater(); err != ErrSelfUpdateDisabled {
+		t.Fatalf("downloadPanelUpdater() err = %v, want ErrSelfUpdateDisabled", err)
+	}
+	if _, err := fetchPanelRelease(""); err != ErrSelfUpdateDisabled {
+		t.Fatalf("fetchPanelRelease() err = %v, want ErrSelfUpdateDisabled", err)
+	}
+	info, err := svc.GetUpdateInfo()
+	if err != nil {
+		t.Fatalf("GetUpdateInfo() unexpected err: %v", err)
+	}
+	if info.UpdateAvailable || info.CurrentVersion != config.GetProductVersion() {
+		t.Fatalf("unexpected GetUpdateInfo(): %+v", info)
+	}
+}

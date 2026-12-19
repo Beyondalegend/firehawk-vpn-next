@@ -44,6 +44,7 @@ import {
   parseAllowedInboundIds,
   type ResellerAuditEntry,
   type ResellerLedgerEntry,
+  type ResellerOperation,
   type ResellerSummary,
 } from '@/api/reseller';
 import { useTheme } from '@/hooks/useTheme';
@@ -106,6 +107,7 @@ export default function ResellersPage() {
   const [detailTarget, setDetailTarget] = useState<ResellerSummary | null>(null);
   const [ledgerRows, setLedgerRows] = useState<ResellerLedgerEntry[]>([]);
   const [auditRows, setAuditRows] = useState<ResellerAuditEntry[]>([]);
+  const [operationRows, setOperationRows] = useState<ResellerOperation[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -240,12 +242,14 @@ export default function ResellersPage() {
     setDetailTarget(r);
     setDetailLoading(true);
     try {
-      const [ledger, audit] = await Promise.all([
+      const [ledger, audit, ops] = await Promise.all([
         adminResellerApi.ledger(r.id),
         adminResellerApi.audit(r.id),
+        adminResellerApi.operations(r.id),
       ]);
       setLedgerRows(Array.isArray(ledger) ? ledger : []);
       setAuditRows(Array.isArray(audit) ? audit : []);
+      setOperationRows(Array.isArray(ops) ? ops : []);
     } catch (err) {
       messageApi.error(err instanceof Error ? err.message : 'Failed to load details');
     } finally {
@@ -431,10 +435,10 @@ export default function ResellersPage() {
             </Row>
 
             <Alert
-              type="warning"
+              type="info"
               showIcon
-              title="Runtime sync status: Database foundation only (Phase 5B.3)"
-              description="Reseller client operations currently persist to normalized clients/client_inbounds tables. Live Xray hot-reload and legacy inbound JSON synchronization are scheduled for Phase 5B.4. Reseller TOTP 2FA enrollment is also pending."
+              title="Runtime integration active: ClientService + Xray sync tracking"
+              description="Reseller client mutations delegate to the panel ClientService and track four lifecycle states (financial reservation, DB mutation, runtime sync, final status). Queued restarts appear as queued until Xray confirms reload. Reseller TOTP 2FA remains pending."
             />
 
             <Row gutter={[12, 12]}>
@@ -685,6 +689,81 @@ export default function ResellersPage() {
                       render: (_, e) => formatMoney(e.balanceAfterCents, e.currency),
                     },
                     { title: 'Description', dataIndex: 'description' },
+                  ]}
+                  pagination={{ pageSize: 15 }}
+                />
+              ),
+            },
+            {
+              key: 'operations',
+              label: 'Operations',
+              children: (
+                <Table
+                  rowKey="id"
+                  size="small"
+                  loading={detailLoading}
+                  dataSource={operationRows}
+                  columns={[
+                    { title: 'Type', dataIndex: 'opType' },
+                    { title: 'Client', dataIndex: 'clientEmail' },
+                    { title: 'Finance', dataIndex: 'financialState' },
+                    { title: 'DB', dataIndex: 'dbState' },
+                    {
+                      title: 'Runtime',
+                      render: (_, op) => (
+                        <Space wrap size={4}>
+                          <Tag
+                            color={
+                              op.runtimeState === 'synced'
+                                ? 'green'
+                                : op.runtimeState === 'failed'
+                                  ? 'red'
+                                  : 'gold'
+                            }
+                          >
+                            {op.runtimeState}
+                          </Tag>
+                          {op.targets?.map((t) => (
+                            <Tag
+                              key={`${t.targetKind}-${t.nodeId}`}
+                              color={
+                                t.state === 'synced'
+                                  ? 'green'
+                                  : t.state === 'failed'
+                                    ? 'red'
+                                    : 'gold'
+                              }
+                            >
+                              {t.targetKind === 'local' ? 'local' : `node#${t.nodeId}`}: {t.state}
+                            </Tag>
+                          ))}
+                        </Space>
+                      ),
+                    },
+                    { title: 'Status', dataIndex: 'status' },
+                    {
+                      title: 'Action',
+                      render: (_, op) =>
+                        op.status === 'pending_sync' && detailTarget ? (
+                          <Button
+                            size="small"
+                            onClick={() =>
+                              void (async () => {
+                                try {
+                                  await adminResellerApi.reconcileOperation(detailTarget.id, op.id);
+                                  await openDetails(detailTarget);
+                                } catch (err) {
+                                  messageApi.error(
+                                    err instanceof Error ? err.message : 'Reconcile failed',
+                                  );
+                                }
+                              })()
+                            }
+                          >
+                            Reconcile
+                          </Button>
+                        ) : null,
+                    },
                   ]}
                   pagination={{ pageSize: 15 }}
                 />

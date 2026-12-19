@@ -810,6 +810,9 @@ func (s *SettingService) GetListenPort() (int, error) {
 }
 
 func (s *SettingService) SetPort(port int) error {
+	if port < 1 || port > 65535 {
+		return fmt.Errorf("invalid port %d: must be between 1 and 65535", port)
+	}
 	if err := s.checkListenerSetting("webPort", strconv.Itoa(port)); err != nil {
 		return err
 	}

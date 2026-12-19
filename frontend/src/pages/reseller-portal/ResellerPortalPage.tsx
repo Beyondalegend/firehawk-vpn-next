@@ -42,6 +42,7 @@ import {
   type AllowedInboundView,
   type ResellerClientView,
   type ResellerLedgerEntry,
+  type ResellerOperation,
   type ResellerRecord,
   type ResellerStats,
 } from '@/api/reseller';
@@ -65,6 +66,7 @@ export default function ResellerPortalPage() {
   const [inbounds, setInbounds] = useState<AllowedInboundView[]>([]);
   const [clients, setClients] = useState<ResellerClientView[]>([]);
   const [ledger, setLedger] = useState<ResellerLedgerEntry[]>([]);
+  const [operations, setOperations] = useState<ResellerOperation[]>([]);
 
   const [loginBusy, setLoginBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -95,18 +97,20 @@ export default function ResellerPortalPage() {
 
   const loadDashboard = useCallback(async () => {
     try {
-      const [profile, st, inbs, cl, lg] = await Promise.all([
+      const [profile, st, inbs, cl, lg, ops] = await Promise.all([
         resellerPortalApi.me(),
         resellerPortalApi.stats(),
         resellerPortalApi.inbounds(),
         resellerPortalApi.clients(),
         resellerPortalApi.ledger(),
+        resellerPortalApi.operations(),
       ]);
       setMe(profile);
       setStats(st);
       setInbounds(Array.isArray(inbs) ? inbs : []);
       setClients(Array.isArray(cl) ? cl : []);
       setLedger(Array.isArray(lg) ? lg : []);
+      setOperations(Array.isArray(ops) ? ops : []);
     } catch (err) {
       if (!handleAuthError(err)) {
         messageApi.error(err instanceof Error ? err.message : 'Failed to load portal data');
@@ -165,8 +169,15 @@ export default function ResellerPortalPage() {
     comment?: string;
   }) => {
     try {
-      await resellerPortalApi.createClient(values);
-      messageApi.success('Client record saved (pending Xray runtime sync in Phase 5B.4)');
+      const res = await resellerPortalApi.createClient({
+        ...values,
+        idempotencyKey: `create-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      });
+      if (res.runtimeSync === 'synced') {
+        messageApi.success('Client created and synced with Xray runtime');
+      } else {
+        messageApi.info(`Client created; runtime sync is ${res.runtimeSync}`);
+      }
       setCreateOpen(false);
       createForm.resetFields();
       await loadDashboard();
@@ -180,8 +191,11 @@ export default function ResellerPortalPage() {
   const onRenewClient = async (values: { addMonths: number; addQuotaGB: number }) => {
     if (!renewTarget) return;
     try {
-      await resellerPortalApi.renewClient(renewTarget.clientId, values);
-      messageApi.success('Client renewed (DB updated)');
+      const res = await resellerPortalApi.renewClient(renewTarget.clientId, {
+        ...values,
+        idempotencyKey: `renew-${renewTarget.clientId}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
+      });
+      messageApi.success(`Client renewed; runtime sync is ${res.runtimeSync}`);
       setRenewTarget(null);
       renewForm.resetFields();
       await loadDashboard();
@@ -308,10 +322,10 @@ export default function ResellerPortalPage() {
           </Row>
 
           <Alert
-            type="warning"
+            type="info"
             showIcon
-            title="VPN runtime synchronization pending (Phase 5B.4)"
-            description="Client records created, renewed, suspended, or deleted here update the database only until live Xray runtime hot-reload is wired in Phase 5B.4."
+            title="Live runtime sync status enabled"
+            description="Client changes flow through the trusted panel ClientService. Tags show actual runtime confirmation: synced, queued (waiting for Xray reload), or failed (available for reconciliation)."
           />
 
           <Row gutter={[12, 12]}>
@@ -374,7 +388,17 @@ export default function ResellerPortalPage() {
                                 <Tag color={c.enable ? 'green' : 'red'}>
                                   {c.enable ? 'Enabled' : 'Disabled'}
                                 </Tag>
-                                <Tag color="gold">DB only</Tag>
+                                <Tag
+                                  color={
+                                    c.syncState === 'synced'
+                                      ? 'green'
+                                      : c.syncState === 'failed'
+                                        ? 'red'
+                                        : 'gold'
+                                  }
+                                >
+                                  {c.syncState || 'queued'}
+                                </Tag>
                               </Space>
                             ),
                           },
@@ -456,6 +480,80 @@ export default function ResellerPortalPage() {
                         ]}
                       />
                     </>
+                  ),
+                },
+                {
+                  key: 'operations',
+                  label: 'Sync Operations',
+                  children: (
+                    <Table
+                      rowKey="id"
+                      dataSource={operations}
+                      columns={[
+                        { title: 'Type', dataIndex: 'opType' },
+                        { title: 'Client', dataIndex: 'clientEmail' },
+                        { title: 'Finance', dataIndex: 'financialState' },
+                        {
+                          title: 'Runtime',
+                          render: (_, op) => (
+                            <Space wrap size={4}>
+                              <Tag
+                                color={
+                                  op.runtimeState === 'synced'
+                                    ? 'green'
+                                    : op.runtimeState === 'failed'
+                                      ? 'red'
+                                      : 'gold'
+                                }
+                              >
+                                {op.runtimeState}
+                              </Tag>
+                              {op.targets?.map((t) => (
+                                <Tag
+                                  key={`${t.targetKind}-${t.nodeId}`}
+                                  color={
+                                    t.state === 'synced'
+                                      ? 'green'
+                                      : t.state === 'failed'
+                                        ? 'red'
+                                        : 'gold'
+                                  }
+                                >
+                                  {t.targetKind === 'local' ? 'local' : `node#${t.nodeId}`}:{' '}
+                                  {t.state}
+                                </Tag>
+                              ))}
+                            </Space>
+                          ),
+                        },
+                        { title: 'Status', dataIndex: 'status' },
+                        {
+                          title: 'Action',
+                          render: (_, op) =>
+                            op.status === 'pending_sync' ? (
+                              <Button
+                                size="small"
+                                onClick={() =>
+                                  void (async () => {
+                                    try {
+                                      await resellerPortalApi.reconcileOperation(op.id);
+                                      await loadDashboard();
+                                    } catch (err) {
+                                      if (!handleAuthError(err)) {
+                                        messageApi.error(
+                                          err instanceof Error ? err.message : 'Reconcile failed',
+                                        );
+                                      }
+                                    }
+                                  })()
+                                }
+                              >
+                                Reconcile
+                              </Button>
+                            ) : null,
+                        },
+                      ]}
+                    />
                   ),
                 },
                 {

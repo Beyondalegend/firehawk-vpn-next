@@ -55,6 +55,27 @@ Firehawk VPN Next is a modified work derived from [MHSanaei/3x-ui](https://githu
 - Updated 265 product-brand keys across all 14 `internal/web/translation/*.json` bundles while preserving `pages.sponsors.intro` and `pages.sponsors.yourBrandText` attributed to upstream `3X-UI` sponsors.
 - Added `frontend/src/test/firehawk-branding.test.tsx` and updated contract assertions in `document-lang.test.tsx`, `log-parse.test.ts`, `overview-global-range.test.tsx`, and `internal/web/service/wechat/report_test.go`.
 
+### Milestone 5A & 5B (2026-12-19)
+
+- Removed Webdade `SponsorSlot` placements from Login/Dashboard, Sanaei doc/donate links, and remaining upstream blue chart tokens (`bf76b06`).
+- Implemented native reseller backend foundation: additive schema (`resellers`, `reseller_clients`, `reseller_ledger`, `reseller_audit_logs`), isolated `RESELLER_USER` session namespace, server-side ownership enforcement, atomic ledger debits, and HTTP controllers (`f7ed48d`).
+- Implemented Super Admin reseller management UI (`ResellersPage`) and isolated reseller portal SPA (`reseller.html` / `ResellerPortalPage`) (`e34f8a5`).
+- Connected reseller client mutations to the authoritative `ClientService` pipeline (`TrackNodeApplies`), added persistent operation state (`reseller_operations`) and per-target multi-node sync tracking (`reseller_operation_targets`), and fixed post-login CSRF token rotation.
+
+### Product Completion & Release Engineering (2026-12-19, uncommitted)
+
+- Hardened reseller billing and quota enforcement (`CalculateClientCostCentsChecked` overflow checks, derived billing months for explicit `expiryTime`, unlimited-quota allocation guard, usage-mode quota checks in `RenewClient`, blocked free quota/expiry increases in `UpdateClient`, rejected oversized idempotency keys, service-layer `DeleteClient` active/expiry checks).
+- Hardened reseller session logout (`MaxAge: -1` + `login_epoch` bump), login body/username limits, sanitized 502 responses, and dummy bcrypt timing defense.
+- Enforced fail-closed TLS (`wrapWebListenerTLS`) with explicit TLS 1.2 minimum when certificates are configured.
+- Disabled the unverified upstream `MHSanaei/3x-ui` in-panel self-updater (`ErrSelfUpdateDisabled`).
+- Implemented safe OS-thread-pinned Linux `Pdeathsig` child lifetime management and `KillStrayXrayProcesses` in `internal/xray/process_linux.go`.
+- Replaced `journalctl -u x-ui` with `config.GetName()`, fixed `updateSetting` CLI exit codes, unified `FIREHAWK_APP_FOLDER`, and added `--version-info`.
+- Added Firehawk-native `install.sh`, `update.sh`, `deploy/firehawk-vpn-cli.sh`, `deploy/nginx/firehawk-vpn.conf.template`, version-gated `deploy/systemd/20-syscall-filter.conf.example`, `Makefile` `package-linux` target, and updated `.github/workflows/release.yml` + `.github/workflows/ci.yml`.
+
+## GPL-3.0 Corresponding Source Obligation
+
+Recipients of compiled Firehawk VPN Next binaries or release archives are entitled to the complete corresponding modified source code under the GPL-3.0 license, including all reseller, installer, and frontend modifications. Before any public binary release, ensure the corresponding source tag/archive is published alongside the release artifacts.
+
 ## Upstream Attribution
 
 Original copyright notices and license headers are preserved verbatim throughout the codebase. No upstream authorship or copyright claim has been altered.

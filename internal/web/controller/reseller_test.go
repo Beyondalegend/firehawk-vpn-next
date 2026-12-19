@@ -30,7 +30,16 @@ func setupResellerControllerTest(t *testing.T) (*gin.Engine, *service.ResellerSe
 		t.Fatalf("InitDB: %v", err)
 	}
 	db := database.GetDB()
-	if err := db.Create(&model.Inbound{Remark: "HTTP-VLESS", Protocol: model.VLESS, Port: 4430, Tag: "in-4430", Enable: true}).Error; err != nil {
+	if err := db.Create(&model.Inbound{
+		Remark:         "HTTP-VLESS",
+		Protocol:       model.VLESS,
+		Port:           4430,
+		Tag:            "in-4430",
+		Enable:         true,
+		Settings:       `{"clients":[],"decryption":"none","fallbacks":[]}`,
+		StreamSettings: `{"network":"tcp","security":"none"}`,
+		Sniffing:       `{"enabled":true,"destOverride":["http","tls"]}`,
+	}).Error; err != nil {
 		t.Fatalf("seed inbound: %v", err)
 	}
 	// Ensure clean sqlite handle close after test.
@@ -153,15 +162,16 @@ func TestResellerHTTPAuthBoundaryAndIsolation(t *testing.T) {
 
 	// 2. Forged resellerId / price / balanceCents MUST be ignored (server debits 100 from r1).
 	createResp := doJSONReqWithCSRF(engine, http.MethodPost, "/reseller/api/clients", map[string]any{
-		"email":        "forged@test",
-		"inboundIds":   []int{1},
-		"quotaGB":      1,
-		"months":       1,
-		"resellerId":   r2.Id,
-		"price":        0,
-		"balanceCents": 999999,
+		"email":          "forged@test",
+		"inboundIds":     []int{1},
+		"quotaGB":        1,
+		"months":         1,
+		"resellerId":     r2.Id,
+		"price":          0,
+		"balanceCents":   999999,
+		"idempotencyKey": "http-create-1",
 	}, r1Cookies, r1CSRF)
-	if createResp.Code != http.StatusCreated {
+	if createResp.Code != http.StatusCreated && createResp.Code != http.StatusAccepted {
 		t.Fatalf("create client failed: %d %s", createResp.Code, createResp.Body.String())
 	}
 	r1After, _ := svc.GetReseller(r1.Id)
@@ -170,13 +180,19 @@ func TestResellerHTTPAuthBoundaryAndIsolation(t *testing.T) {
 	}
 	var created struct {
 		Obj struct {
-			ClientID int `json:"clientId"`
+			Client struct {
+				ClientID int `json:"clientId"`
+			} `json:"client"`
+			RuntimeSync string `json:"runtimeSync"`
 		} `json:"obj"`
 	}
 	_ = json.Unmarshal(createResp.Body.Bytes(), &created)
+	if created.Obj.RuntimeSync != service.RuntimeSyncQueued {
+		t.Fatalf("expected honest runtimeSync=queued when Xray stopped, got %q", created.Obj.RuntimeSync)
+	}
 
 	// 3. Cross-reseller access returns 404 (no existence leak).
-	crossGet := doJSONReq(engine, http.MethodGet, "/reseller/api/clients/"+itoa(created.Obj.ClientID), nil, r2Cookies)
+	crossGet := doJSONReq(engine, http.MethodGet, "/reseller/api/clients/"+itoa(created.Obj.Client.ClientID), nil, r2Cookies)
 	if crossGet.Code != http.StatusNotFound {
 		t.Fatalf("expected 404 on cross-reseller GET, got %d", crossGet.Code)
 	}

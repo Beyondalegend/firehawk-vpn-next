@@ -31,9 +31,9 @@ func mapResellerError(c *gin.Context, err error) {
 		c.JSON(http.StatusUnauthorized, gin.H{"success": false, "msg": "invalid credentials"})
 	case errors.Is(err, service.ErrResellerSuspended), errors.Is(err, service.ErrResellerExpired):
 		c.JSON(http.StatusForbidden, gin.H{"success": false, "msg": err.Error()})
-	case errors.Is(err, service.ErrResellerNotFound), errors.Is(err, service.ErrResellerClientFound):
+	case errors.Is(err, service.ErrResellerNotFound), errors.Is(err, service.ErrResellerClientFound), errors.Is(err, service.ErrResellerOperationNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"success": false, "msg": err.Error()})
-	case errors.Is(err, service.ErrResellerConflict), errors.Is(err, service.ErrClientEmailExists):
+	case errors.Is(err, service.ErrResellerConflict), errors.Is(err, service.ErrClientEmailExists), errors.Is(err, service.ErrResellerIdempotencyClash):
 		c.JSON(http.StatusConflict, gin.H{"success": false, "msg": err.Error()})
 	case errors.Is(err, service.ErrInsufficientBalance),
 		errors.Is(err, service.ErrClientLimitReached),
@@ -85,6 +85,8 @@ func (a *ResellerAdminController) initRouter(g *gin.RouterGroup) {
 	g.POST("/:id/balance", a.adjustBalance)
 	g.GET("/:id/ledger", a.ledger)
 	g.GET("/:id/audit", a.audit)
+	g.GET("/:id/operations", a.operations)
+	g.POST("/:id/operations/:opId/reconcile", a.reconcileOperation)
 }
 
 func (a *ResellerAdminController) adminMeta(c *gin.Context) service.AuditMeta {
@@ -326,6 +328,37 @@ func (a *ResellerAdminController) audit(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "obj": rows})
 }
 
+func (a *ResellerAdminController) operations(c *gin.Context) {
+	id, ok := parsePositiveID(c, "id")
+	if !ok {
+		return
+	}
+	limit, offset := parsePagination(c)
+	rows, err := a.svc.ListOperations(id, limit, offset)
+	if err != nil {
+		mapResellerError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": rows})
+}
+
+func (a *ResellerAdminController) reconcileOperation(c *gin.Context) {
+	id, ok := parsePositiveID(c, "id")
+	if !ok {
+		return
+	}
+	opID, ok := parsePositiveID(c, "opId")
+	if !ok {
+		return
+	}
+	op, err := a.svc.ReconcileOperation(id, opID, a.adminMeta(c))
+	if err != nil {
+		mapResellerError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": op})
+}
+
 // ResellerPortalController serves the isolated reseller API under /reseller/api.
 type ResellerPortalController struct {
 	svc     *service.ResellerService
@@ -351,7 +384,7 @@ func (a *ResellerPortalController) initRouter(g *gin.RouterGroup) {
 
 	r := g.Group("/reseller/api")
 	r.Use(middleware.CSRFMiddleware(getRemoteIp))
-	r.POST("/login", a.login)
+	r.POST("/login", middleware.MaxBodyBytes(16<<10), a.login)
 
 	authed := r.Group("")
 	authed.Use(a.requireReseller)
@@ -369,6 +402,8 @@ func (a *ResellerPortalController) initRouter(g *gin.RouterGroup) {
 	authed.DELETE("/clients/:clientId", a.deleteClient)
 	authed.GET("/ledger", a.ledger)
 	authed.GET("/audit", a.audit)
+	authed.GET("/operations", a.operations)
+	authed.POST("/operations/:opId/reconcile", a.reconcileOperation)
 }
 
 func (a *ResellerPortalController) requireReseller(c *gin.Context) {
@@ -394,6 +429,10 @@ func (a *ResellerPortalController) login(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "invalid payload"})
 		return
 	}
+	if len(req.Username) > 64 {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "invalid payload"})
+		return
+	}
 	ip := getRemoteIp(c)
 	if _, ok := a.limiter.allow(ip, req.Username); !ok {
 		c.JSON(http.StatusTooManyRequests, gin.H{"success": false, "msg": "too many login attempts"})
@@ -410,10 +449,17 @@ func (a *ResellerPortalController) login(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"success": false, "msg": "session error"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "obj": r})
+	csrfToken, err := session.EnsureCSRFToken(c)
+	if err == nil && csrfToken != "" {
+		c.Header("X-CSRF-Token", csrfToken)
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": r, "csrfToken": csrfToken})
 }
 
 func (a *ResellerPortalController) logout(c *gin.Context) {
+	if rid := currentResellerID(c); rid > 0 {
+		_ = session.BumpResellerLoginEpoch(rid)
+	}
 	_ = session.ClearResellerSession(c)
 	c.JSON(http.StatusOK, gin.H{"success": true})
 }
@@ -467,15 +513,16 @@ func (a *ResellerPortalController) getClient(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "obj": row})
 }
 
-// Strict DTO: ignores any caller-supplied resellerId, price, balanceCents, or role.
+// Strict DTO: ignores any caller-supplied resellerId, price, balanceCents, UUID, or role.
 type resellerCreateClientReq struct {
-	Email      string `json:"email"`
-	InboundIDs []int  `json:"inboundIds"`
-	QuotaGB    int64  `json:"quotaGB"`
-	Months     int    `json:"months"`
-	ExpiryTime int64  `json:"expiryTime"`
-	Enable     *bool  `json:"enable"`
-	Comment    string `json:"comment"`
+	Email          string `json:"email"`
+	InboundIDs     []int  `json:"inboundIds"`
+	QuotaGB        int64  `json:"quotaGB"`
+	Months         int    `json:"months"`
+	ExpiryTime     int64  `json:"expiryTime"`
+	Enable         *bool  `json:"enable"`
+	Comment        string `json:"comment"`
+	IdempotencyKey string `json:"idempotencyKey"`
 }
 
 func (a *ResellerPortalController) createClient(c *gin.Context) {
@@ -484,21 +531,34 @@ func (a *ResellerPortalController) createClient(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "invalid payload"})
 		return
 	}
+	idem := req.IdempotencyKey
+	if idem == "" {
+		idem = c.GetHeader("Idempotency-Key")
+	}
 	rid := currentResellerID(c)
-	row, err := a.svc.CreateClient(rid, service.ResellerCreateClientInput{
-		Email:      req.Email,
-		InboundIDs: req.InboundIDs,
-		QuotaGB:    req.QuotaGB,
-		Months:     req.Months,
-		ExpiryTime: req.ExpiryTime,
-		Enable:     req.Enable,
-		Comment:    req.Comment,
+	res, err := a.svc.CreateClient(c.Request.Context(), rid, service.ResellerCreateClientInput{
+		Email:          req.Email,
+		InboundIDs:     req.InboundIDs,
+		QuotaGB:        req.QuotaGB,
+		Months:         req.Months,
+		ExpiryTime:     req.ExpiryTime,
+		Enable:         req.Enable,
+		Comment:        req.Comment,
+		IdempotencyKey: idem,
 	}, resellerAuditMeta(c, service.ActorReseller, rid))
 	if err != nil {
+		if res != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "runtime synchronization failed; check operation status", "obj": res})
+			return
+		}
 		mapResellerError(c, err)
 		return
 	}
-	c.JSON(http.StatusCreated, gin.H{"success": true, "obj": row})
+	status := http.StatusCreated
+	if res.RuntimeSync == service.RuntimeSyncQueued {
+		status = http.StatusAccepted
+	}
+	c.JSON(status, gin.H{"success": true, "obj": res})
 }
 
 func (a *ResellerPortalController) updateClient(c *gin.Context) {
@@ -517,17 +577,21 @@ func (a *ResellerPortalController) updateClient(c *gin.Context) {
 		return
 	}
 	rid := currentResellerID(c)
-	row, err := a.svc.UpdateClient(rid, clientID, service.ResellerUpdateClientInput{
+	res, err := a.svc.UpdateClient(c.Request.Context(), rid, clientID, service.ResellerUpdateClientInput{
 		QuotaGB:    req.QuotaGB,
 		ExpiryTime: req.ExpiryTime,
 		Enable:     req.Enable,
 		Comment:    req.Comment,
-	}, resellerAuditMeta(c, service.ActorReseller, rid))
+	}, service.OpTypeClientUpdate, resellerAuditMeta(c, service.ActorReseller, rid))
 	if err != nil {
+		if res != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "runtime synchronization failed; check operation status", "obj": res})
+			return
+		}
 		mapResellerError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "obj": row})
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": res})
 }
 
 func (a *ResellerPortalController) renewClient(c *gin.Context) {
@@ -536,20 +600,29 @@ func (a *ResellerPortalController) renewClient(c *gin.Context) {
 		return
 	}
 	var req struct {
-		AddMonths  int   `json:"addMonths"`
-		AddQuotaGB int64 `json:"addQuotaGB"`
+		AddMonths      int    `json:"addMonths"`
+		AddQuotaGB     int64  `json:"addQuotaGB"`
+		IdempotencyKey string `json:"idempotencyKey"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "invalid payload"})
 		return
 	}
+	idem := req.IdempotencyKey
+	if idem == "" {
+		idem = c.GetHeader("Idempotency-Key")
+	}
 	rid := currentResellerID(c)
-	row, err := a.svc.RenewClient(rid, clientID, req.AddMonths, req.AddQuotaGB, resellerAuditMeta(c, service.ActorReseller, rid))
+	res, err := a.svc.RenewClient(c.Request.Context(), rid, clientID, req.AddMonths, req.AddQuotaGB, idem, resellerAuditMeta(c, service.ActorReseller, rid))
 	if err != nil {
+		if res != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "runtime synchronization failed; check operation status", "obj": res})
+			return
+		}
 		mapResellerError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "obj": row})
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": res})
 }
 
 func (a *ResellerPortalController) setClientEnabled(c *gin.Context, enable bool) {
@@ -557,15 +630,23 @@ func (a *ResellerPortalController) setClientEnabled(c *gin.Context, enable bool)
 	if !ok {
 		return
 	}
+	opType := service.OpTypeClientSuspend
+	if enable {
+		opType = service.OpTypeClientRestore
+	}
 	rid := currentResellerID(c)
-	row, err := a.svc.UpdateClient(rid, clientID, service.ResellerUpdateClientInput{
+	res, err := a.svc.UpdateClient(c.Request.Context(), rid, clientID, service.ResellerUpdateClientInput{
 		Enable: &enable,
-	}, resellerAuditMeta(c, service.ActorReseller, rid))
+	}, opType, resellerAuditMeta(c, service.ActorReseller, rid))
 	if err != nil {
+		if res != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "runtime synchronization failed; check operation status", "obj": res})
+			return
+		}
 		mapResellerError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "obj": row})
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": res})
 }
 
 func (a *ResellerPortalController) suspendClient(c *gin.Context) { a.setClientEnabled(c, false) }
@@ -577,11 +658,40 @@ func (a *ResellerPortalController) deleteClient(c *gin.Context) {
 		return
 	}
 	rid := currentResellerID(c)
-	if err := a.svc.DeleteClient(rid, clientID, resellerAuditMeta(c, service.ActorReseller, rid)); err != nil {
+	res, err := a.svc.DeleteClient(c.Request.Context(), rid, clientID, resellerAuditMeta(c, service.ActorReseller, rid))
+	if err != nil {
+		if res != nil {
+			c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "runtime synchronization failed; check operation status", "obj": res})
+			return
+		}
 		mapResellerError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true})
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": res})
+}
+
+func (a *ResellerPortalController) operations(c *gin.Context) {
+	limit, offset := parsePagination(c)
+	rows, err := a.svc.ListOperations(currentResellerID(c), limit, offset)
+	if err != nil {
+		mapResellerError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": rows})
+}
+
+func (a *ResellerPortalController) reconcileOperation(c *gin.Context) {
+	opID, ok := parsePositiveID(c, "opId")
+	if !ok {
+		return
+	}
+	rid := currentResellerID(c)
+	op, err := a.svc.ReconcileOperation(rid, opID, resellerAuditMeta(c, service.ActorReseller, rid))
+	if err != nil {
+		mapResellerError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "obj": op})
 }
 
 func (a *ResellerPortalController) ledger(c *gin.Context) {

@@ -18,6 +18,8 @@ const mockAdminApi = vi.hoisted(() => ({
   adjustBalance: vi.fn(),
   ledger: vi.fn(),
   audit: vi.fn(),
+  operations: vi.fn(),
+  reconcileOperation: vi.fn(),
 }));
 
 const mockPortalApi = vi.hoisted(() => ({
@@ -34,6 +36,8 @@ const mockPortalApi = vi.hoisted(() => ({
   deleteClient: vi.fn(),
   ledger: vi.fn(),
   audit: vi.fn(),
+  operations: vi.fn(),
+  reconcileOperation: vi.fn(),
 }));
 
 vi.mock('@/api/reseller', async (importOriginal) => {
@@ -82,11 +86,11 @@ describe('ResellersPage (Super Admin)', () => {
     ]);
   });
 
-  it('renders reseller list, totals, and honest runtime sync notice', async () => {
+  it('renders reseller list, totals, and runtime sync tracking notice', async () => {
     renderWithProviders(<ResellersPage />);
     expect(await screen.findByText('alpha')).toBeTruthy();
     expect(screen.getByText('Alpha Partner')).toBeTruthy();
-    expect(screen.getByText(/Database foundation only/i)).toBeTruthy();
+    expect(screen.getByText(/Runtime integration active/i)).toBeTruthy();
     expect(screen.getByText('25.00 USD')).toBeTruthy();
   });
 
@@ -155,15 +159,19 @@ describe('ResellerPortalPage', () => {
         expiryTime: 0,
         inboundIds: [1],
         usedBytes: 2048,
+        syncState: 'queued',
+        lastSyncAt: 0,
+        lastOpId: 1,
         createdAt: 0,
       },
     ]);
     mockPortalApi.ledger.mockResolvedValue([]);
+    mockPortalApi.operations.mockResolvedValue([]);
 
     renderWithProviders(<ResellerPortalPage />);
     expect(await screen.findByText('Firehawk VPN Reseller Portal')).toBeTruthy();
-    expect(screen.getByText(/VPN runtime synchronization pending/i)).toBeTruthy();
+    expect(screen.getByText(/Live runtime sync status enabled/i)).toBeTruthy();
     expect(screen.getByText('user@alpha')).toBeTruthy();
-    expect(screen.getByText('DB only')).toBeTruthy();
+    expect(screen.getByText('queued')).toBeTruthy();
   });
 });

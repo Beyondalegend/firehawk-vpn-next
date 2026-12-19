@@ -17,11 +17,7 @@ import (
 func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 	domain = normalizeHost(domain)
 	return func(c *gin.Context) {
-		host := c.Request.Host
-		if colonIndex := strings.LastIndex(host, ":"); colonIndex != -1 {
-			host, _, _ = net.SplitHostPort(c.Request.Host)
-		}
-
+		host := extractHostname(c.Request.Host)
 		if normalizeHost(host) != domain {
 			c.AbortWithStatus(http.StatusForbidden)
 			return
@@ -29,6 +25,21 @@ func DomainValidatorMiddleware(domain string) gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+// extractHostname strips ports while preserving bare IPv6 literals (e.g. "[::1]").
+func extractHostname(rawHost string) string {
+	h := strings.TrimSpace(rawHost)
+	if strings.HasPrefix(h, "[") {
+		if host, _, err := net.SplitHostPort(h); err == nil {
+			return host
+		}
+		return strings.Trim(h, "[]")
+	}
+	if host, _, err := net.SplitHostPort(h); err == nil {
+		return host
+	}
+	return h
 }
 
 // Host names are case-insensitive and may end with the root's dot (RFC 4343, 1034).

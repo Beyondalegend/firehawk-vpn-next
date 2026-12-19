@@ -26,6 +26,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/sub"
 	"github.com/mhsanaei/3x-ui/v3/internal/tunnelmonitor"
+	fhcrypto "github.com/mhsanaei/3x-ui/v3/internal/util/crypto"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/sys"
 	"github.com/mhsanaei/3x-ui/v3/internal/web"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/global"
@@ -406,15 +407,41 @@ func encryptNodeTokens() {
 	fmt.Printf("node-token migration complete: %d re-encrypted, %d already current/skipped\n", changed, skipped)
 }
 
+func readBackupPassphrase(passFile string) ([]byte, error) {
+	if passFile != "" {
+		if runtime.GOOS != "windows" {
+			if fi, err := os.Stat(passFile); err == nil && fi.Mode().Perm()&0o077 != 0 {
+				fmt.Fprintf(os.Stderr, "warning: passphrase file %s is group/other accessible (%o); recommend chmod 0600\n", passFile, fi.Mode().Perm())
+			}
+		}
+		raw, err := os.ReadFile(passFile)
+		if err != nil {
+			return nil, err
+		}
+		pass := []byte(strings.TrimRight(string(raw), "\r\n"))
+		if len(pass) == 0 {
+			return nil, fhcrypto.ErrBackupPassReq
+		}
+		return pass, nil
+	}
+	pass := []byte(os.Getenv("FIREHAWK_BACKUP_PASSPHRASE"))
+	if len(pass) == 0 {
+		return nil, fmt.Errorf("set FIREHAWK_BACKUP_PASSPHRASE or pass --passphrase-file")
+	}
+	return pass, nil
+}
+
 // updateSetting updates various panel settings including port, credentials, base path, listen IP, and two-factor authentication.
 func updateSetting(port int, username string, password string, webBasePath string, listenIP string, resetTwoFactor bool) error {
 	settingService := service.SettingService{}
 	userService := panel.UserService{}
+	var errs []error
 
 	if port > 0 {
 		err := settingService.SetPort(port)
 		if err != nil {
 			fmt.Println("Failed to set port:", err)
+			errs = append(errs, fmt.Errorf("set port: %w", err))
 		} else {
 			fmt.Printf("Port set successfully: %v\n", port)
 		}
@@ -424,6 +451,7 @@ func updateSetting(port int, username string, password string, webBasePath strin
 		err := userService.UpdateFirstUser(username, password)
 		if err != nil {
 			fmt.Println("Failed to update username and password:", err)
+			errs = append(errs, fmt.Errorf("update credentials: %w", err))
 		} else {
 			fmt.Println("Username and password updated successfully")
 		}
@@ -433,6 +461,7 @@ func updateSetting(port int, username string, password string, webBasePath strin
 		err := settingService.SetBasePath(webBasePath)
 		if err != nil {
 			fmt.Println("Failed to set base URI path:", err)
+			errs = append(errs, fmt.Errorf("set base path: %w", err))
 		} else {
 			fmt.Println("Base URI path set successfully")
 		}
@@ -443,6 +472,7 @@ func updateSetting(port int, username string, password string, webBasePath strin
 
 		if err != nil {
 			fmt.Println("Failed to reset two-factor authentication:", err)
+			errs = append(errs, fmt.Errorf("reset 2fa: %w", err))
 		} else {
 			_ = settingService.SetTwoFactorToken("")
 			fmt.Println("Two-factor authentication reset successfully")
@@ -453,12 +483,13 @@ func updateSetting(port int, username string, password string, webBasePath strin
 		err := settingService.SetListen(listenIP)
 		if err != nil {
 			fmt.Println("Failed to set listen IP:", err)
+			errs = append(errs, fmt.Errorf("set listen IP: %w", err))
 		} else {
 			fmt.Printf("listen %v set successfully\n", listenIP)
 		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }
 
 // updateCert updates the SSL certificate files for the panel.
@@ -624,7 +655,9 @@ func main() {
 	}
 
 	var showVersion bool
+	var showVersionInfo bool
 	flag.BoolVar(&showVersion, "v", false, "show version")
+	flag.BoolVar(&showVersionInfo, "version-info", false, "show detailed Firehawk VPN product, core, commit, build date, and arch info")
 
 	runCmd := flag.NewFlagSet("run", flag.ExitOnError)
 
@@ -639,6 +672,18 @@ func main() {
 	migrateDbCmd.StringVar(&migrateDump, "dump", "", "Write a portable SQL text dump of --src to this file (.db -> .dump)")
 	migrateDbCmd.StringVar(&migrateRestore, "restore", "", "Rebuild a SQLite database from this SQL text dump (.dump -> .db); requires --out")
 	migrateDbCmd.StringVar(&migrateOut, "out", "", "Destination SQLite file for --restore (must not already exist)")
+
+	backupSealCmd := flag.NewFlagSet("backup-seal", flag.ExitOnError)
+	var sealIn, sealOut, sealPassFile string
+	backupSealCmd.StringVar(&sealIn, "in", "", "Input plaintext backup archive")
+	backupSealCmd.StringVar(&sealOut, "out", "", "Output AES-256-GCM encrypted .fhaead archive")
+	backupSealCmd.StringVar(&sealPassFile, "passphrase-file", "", "Optional mode-0600 file containing passphrase (else FIREHAWK_BACKUP_PASSPHRASE)")
+
+	backupOpenCmd := flag.NewFlagSet("backup-open", flag.ExitOnError)
+	var openIn, openOut, openPassFile string
+	backupOpenCmd.StringVar(&openIn, "in", "", "Input .fhaead encrypted backup archive")
+	backupOpenCmd.StringVar(&openOut, "out", "", "Output decrypted plaintext archive")
+	backupOpenCmd.StringVar(&openPassFile, "passphrase-file", "", "Optional mode-0600 file containing passphrase (else FIREHAWK_BACKUP_PASSPHRASE)")
 
 	settingCmd := flag.NewFlagSet("setting", flag.ExitOnError)
 	var port int
@@ -691,6 +736,27 @@ func main() {
 		fmt.Println(config.GetPanelVersion())
 		return
 	}
+	if showVersionInfo {
+		commit := config.GetBuildCommit()
+		if commit == "" {
+			commit = "dev"
+		}
+		built := config.GetBuildDate()
+		if built == "" {
+			built = "unknown"
+		}
+		fmt.Printf("%s %s (core %s @ %s, commit %s, built %s, %s/%s)\n",
+			config.GetProductName(),
+			config.GetProductVersion(),
+			config.GetFoundationVersion(),
+			config.GetFoundationCommit(),
+			commit,
+			built,
+			runtime.GOOS,
+			runtime.GOARCH,
+		)
+		return
+	}
 
 	switch os.Args[1] {
 	case "run":
@@ -706,6 +772,48 @@ func main() {
 		migrateDb()
 	case "encrypt-tokens":
 		encryptNodeTokens()
+	case "backup-seal":
+		if err := backupSealCmd.Parse(os.Args[2:]); err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		if sealIn == "" || sealOut == "" {
+			fmt.Println("usage: firehawk-vpn backup-seal --in <file> --out <file> [--passphrase-file <path>]")
+			os.Exit(1)
+		}
+		pass, err := readBackupPassphrase(sealPassFile)
+		if err != nil {
+			fmt.Println("backup-seal failed:", err)
+			os.Exit(1)
+		}
+		err = fhcrypto.SealBackupFile(sealIn, sealOut, pass)
+		clear(pass)
+		if err != nil {
+			fmt.Println("backup-seal failed:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Sealed %s -> %s (AES-256-GCM)\n", sealIn, sealOut)
+	case "backup-open":
+		if err := backupOpenCmd.Parse(os.Args[2:]); err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		if openIn == "" || openOut == "" {
+			fmt.Println("usage: firehawk-vpn backup-open --in <file> --out <file> [--passphrase-file <path>]")
+			os.Exit(1)
+		}
+		pass, err := readBackupPassphrase(openPassFile)
+		if err != nil {
+			fmt.Println("backup-open failed:", err)
+			os.Exit(1)
+		}
+		err = fhcrypto.OpenBackupFile(openIn, openOut, pass)
+		clear(pass)
+		if err != nil {
+			fmt.Println("backup-open failed:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Opened %s -> %s\n", openIn, openOut)
 	case "migrate-db":
 		if err := migrateDbCmd.Parse(os.Args[2:]); err != nil {
 			fmt.Println(err)

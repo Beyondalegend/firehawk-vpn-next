@@ -38,13 +38,61 @@ func (Reseller) TableName() string { return "resellers" }
 
 // ResellerClient links a normalized ClientRecord to its owning Reseller.
 type ResellerClient struct {
-	Id         int   `json:"id" gorm:"primaryKey;autoIncrement"`
-	ResellerId int   `json:"resellerId" gorm:"column:reseller_id;index;not null"`
-	ClientId   int   `json:"clientId" gorm:"column:client_id;uniqueIndex;not null"`
-	CreatedAt  int64 `json:"createdAt" gorm:"column:created_at;not null;default:0"`
+	Id            int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	ResellerId    int    `json:"resellerId" gorm:"column:reseller_id;index;not null"`
+	ClientId      int    `json:"clientId" gorm:"column:client_id;uniqueIndex;not null"`
+	SyncState     string `json:"syncState" gorm:"column:sync_state;not null;default:'queued'"`
+	LastSyncError string `json:"lastSyncError" gorm:"column:last_sync_error;not null;default:''"`
+	LastSyncAt    int64  `json:"lastSyncAt" gorm:"column:last_sync_at;not null;default:0"`
+	LastOpId      int    `json:"lastOpId" gorm:"column:last_op_id;not null;default:0"`
+	CreatedAt     int64  `json:"createdAt" gorm:"column:created_at;not null;default:0"`
 }
 
 func (ResellerClient) TableName() string { return "reseller_clients" }
+
+// ResellerOperation records the four-stage lifecycle of every reseller client mutation:
+// financial reservation, database mutation, runtime synchronization, and final status.
+type ResellerOperation struct {
+	Id                int     `json:"id" gorm:"primaryKey;autoIncrement"`
+	ResellerId        int     `json:"resellerId" gorm:"column:reseller_id;index;not null"`
+	OpType            string  `json:"opType" gorm:"column:op_type;index;not null"`
+	IdempotencyKey    *string `json:"idempotencyKey,omitempty" gorm:"column:idempotency_key;uniqueIndex"`
+	ClientId          int     `json:"clientId" gorm:"column:client_id;index;not null;default:0"`
+	ClientEmail       string  `json:"clientEmail" gorm:"column:client_email;index;not null;default:''"`
+	CostCents         int64   `json:"costCents" gorm:"column:cost_cents;not null;default:0"`
+	FinancialState    string  `json:"financialState" gorm:"column:financial_state;not null;default:'none'"`
+	DBState           string  `json:"dbState" gorm:"column:db_state;not null;default:'pending'"`
+	RuntimeState      string  `json:"runtimeState" gorm:"column:runtime_state;not null;default:'pending'"`
+	Status            string  `json:"status" gorm:"index;not null;default:'pending'"`
+	LedgerReserveId   int     `json:"ledgerReserveId" gorm:"column:ledger_reserve_id;not null;default:0"`
+	LedgerRefundId    int     `json:"ledgerRefundId" gorm:"column:ledger_refund_id;not null;default:0"`
+	TargetXraySeq     uint64                    `json:"targetXraySeq" gorm:"column:target_xray_seq;not null;default:0"`
+	Attempts          int                       `json:"attempts" gorm:"not null;default:1"`
+	LastError         string                    `json:"lastError" gorm:"column:last_error;not null;default:''"`
+	Targets           []ResellerOperationTarget `json:"targets,omitempty" gorm:"-"`
+	CreatedAt         int64                     `json:"createdAt" gorm:"column:created_at;index;not null;default:0"`
+	UpdatedAt         int64                     `json:"updatedAt" gorm:"column:updated_at;not null;default:0"`
+}
+
+func (ResellerOperation) TableName() string { return "reseller_operations" }
+
+// ResellerOperationTarget tracks independent delivery/application confirmation
+// for each target runtime (local Xray or a specific remote node ID) of an operation.
+type ResellerOperationTarget struct {
+	Id            int    `json:"id" gorm:"primaryKey;autoIncrement"`
+	OperationId   int    `json:"operationId" gorm:"column:operation_id;uniqueIndex:idx_reseller_op_target,priority:1;not null"`
+	ResellerId    int    `json:"resellerId" gorm:"column:reseller_id;index;not null"`
+	TargetKind    string `json:"targetKind" gorm:"column:target_kind;uniqueIndex:idx_reseller_op_target,priority:2;not null"`
+	NodeId        int    `json:"nodeId" gorm:"column:node_id;uniqueIndex:idx_reseller_op_target,priority:3;not null;default:0"`
+	State         string `json:"state" gorm:"index;not null;default:'pending'"`
+	TargetXraySeq uint64 `json:"targetXraySeq" gorm:"column:target_xray_seq;not null;default:0"`
+	Attempts      int    `json:"attempts" gorm:"not null;default:1"`
+	LastError     string `json:"lastError" gorm:"column:last_error;not null;default:''"`
+	ConfirmedAt   int64  `json:"confirmedAt" gorm:"column:confirmed_at;not null;default:0"`
+	UpdatedAt     int64  `json:"updatedAt" gorm:"column:updated_at;not null;default:0"`
+}
+
+func (ResellerOperationTarget) TableName() string { return "reseller_operation_targets" }
 
 // ResellerLedger is an append-only financial transaction record using integer minor units.
 type ResellerLedger struct {

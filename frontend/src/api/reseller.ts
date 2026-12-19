@@ -94,7 +94,53 @@ export interface ResellerClientView {
   expiryTime: number;
   inboundIds: number[];
   usedBytes: number;
+  syncState: string;
+  lastSyncError?: string;
+  lastSyncAt: number;
+  lastOpId: number;
   createdAt: number;
+}
+
+export interface ResellerOperationTarget {
+  id: number;
+  operationId: number;
+  resellerId: number;
+  targetKind: string;
+  nodeId: number;
+  state: string;
+  targetXraySeq: number;
+  attempts: number;
+  lastError: string;
+  confirmedAt: number;
+  updatedAt: number;
+}
+
+export interface ResellerOperation {
+  id: number;
+  resellerId: number;
+  opType: string;
+  idempotencyKey?: string;
+  clientId: number;
+  clientEmail: string;
+  costCents: number;
+  financialState: string;
+  dbState: string;
+  runtimeState: string;
+  status: string;
+  ledgerReserveId: number;
+  ledgerRefundId: number;
+  targetXraySeq: number;
+  attempts: number;
+  lastError: string;
+  targets?: ResellerOperationTarget[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ResellerClientOpResult {
+  client?: ResellerClientView;
+  operation?: ResellerOperation;
+  runtimeSync: string;
 }
 
 export interface ApiEnvelope<T> {
@@ -121,6 +167,17 @@ function readCSRFToken(): string {
   return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 }
 
+function updateCSRFToken(token: string | undefined): void {
+  if (!token) return;
+  let meta = document.querySelector('meta[name="csrf-token"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'csrf-token');
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute('content', token);
+}
+
 async function requestJson<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {
     'X-Requested-With': 'XMLHttpRequest',
@@ -136,12 +193,14 @@ async function requestJson<T>(method: string, path: string, body?: unknown): Pro
     credentials: 'same-origin',
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
-  let payload: ApiEnvelope<T> | null = null;
+  let payload: (ApiEnvelope<T> & { csrfToken?: string }) | null = null;
   try {
-    payload = (await resp.json()) as ApiEnvelope<T>;
+    payload = (await resp.json()) as ApiEnvelope<T> & { csrfToken?: string };
   } catch {
     payload = null;
   }
+  const nextCSRF = payload?.csrfToken || resp.headers.get('X-CSRF-Token') || undefined;
+  if (nextCSRF) updateCSRFToken(nextCSRF);
   if (!resp.ok || (payload && !payload.success)) {
     throw new ResellerApiError(resp.status, payload?.msg || `HTTP ${resp.status}`);
   }
@@ -206,6 +265,16 @@ export const adminResellerApi = {
     requestJson<ResellerLedgerEntry[]>('GET', `/panel/api/admin/resellers/${id}/ledger?limit=100`),
   audit: (id: number) =>
     requestJson<ResellerAuditEntry[]>('GET', `/panel/api/admin/resellers/${id}/audit?limit=100`),
+  operations: (id: number) =>
+    requestJson<ResellerOperation[]>(
+      'GET',
+      `/panel/api/admin/resellers/${id}/operations?limit=100`,
+    ),
+  reconcileOperation: (id: number, opId: number) =>
+    requestJson<ResellerOperation>(
+      'POST',
+      `/panel/api/admin/resellers/${id}/operations/${opId}/reconcile`,
+    ),
 };
 
 export const resellerPortalApi = {
@@ -225,15 +294,22 @@ export const resellerPortalApi = {
     quotaGB: number;
     months: number;
     comment?: string;
-  }) => requestJson<ResellerClientView>('POST', '/reseller/api/clients', payload),
-  renewClient: (clientId: number, payload: { addMonths: number; addQuotaGB: number }) =>
-    requestJson<ResellerClientView>('POST', `/reseller/api/clients/${clientId}/renew`, payload),
+    idempotencyKey?: string;
+  }) => requestJson<ResellerClientOpResult>('POST', '/reseller/api/clients', payload),
+  renewClient: (
+    clientId: number,
+    payload: { addMonths: number; addQuotaGB: number; idempotencyKey?: string },
+  ) =>
+    requestJson<ResellerClientOpResult>('POST', `/reseller/api/clients/${clientId}/renew`, payload),
   suspendClient: (clientId: number) =>
-    requestJson<ResellerClientView>('POST', `/reseller/api/clients/${clientId}/suspend`),
+    requestJson<ResellerClientOpResult>('POST', `/reseller/api/clients/${clientId}/suspend`),
   restoreClient: (clientId: number) =>
-    requestJson<ResellerClientView>('POST', `/reseller/api/clients/${clientId}/restore`),
+    requestJson<ResellerClientOpResult>('POST', `/reseller/api/clients/${clientId}/restore`),
   deleteClient: (clientId: number) =>
-    requestJson<void>('DELETE', `/reseller/api/clients/${clientId}`),
+    requestJson<ResellerClientOpResult>('DELETE', `/reseller/api/clients/${clientId}`),
   ledger: () => requestJson<ResellerLedgerEntry[]>('GET', '/reseller/api/ledger?limit=100'),
   audit: () => requestJson<ResellerAuditEntry[]>('GET', '/reseller/api/audit?limit=100'),
+  operations: () => requestJson<ResellerOperation[]>('GET', '/reseller/api/operations?limit=100'),
+  reconcileOperation: (opId: number) =>
+    requestJson<ResellerOperation>('POST', `/reseller/api/operations/${opId}/reconcile`),
 };

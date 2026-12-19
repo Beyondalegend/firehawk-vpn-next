@@ -1,41 +1,26 @@
-name: Release 3X-UI
+name: Release Firehawk VPN
 
 on:
   workflow_dispatch:
-  # Only main (dev channel) and version tags ship binaries; build any other
-  # branch on demand via workflow_dispatch.
   push:
-    branches:
-      - main
     tags:
       - "v*.*.*"
-    paths:
-      - "**.go"
-      - "go.mod"
-      - "go.sum"
-      - "**.sh"
-      - "frontend/**"
-      - "x-ui.service.debian"
-      - "x-ui.service.arch"
-      - "x-ui.service.rhel"
-      - ".github/workflows/release.yml"
+
+permissions:
+  contents: write
 
 jobs:
   build:
-    permissions:
-      contents: write
     strategy:
-      # One platform hitting a transient outage must not cancel the other six.
       fail-fast: false
       matrix:
-        platform:
-          - amd64
-          - arm64
-          - armv7
-          - armv6
-          - 386
-          - armv5
-          - s390x
+        include:
+          - platform: amd64
+            bootlin: x86-64
+            xray_zip: Xray-linux-64.zip
+          - platform: arm64
+            bootlin: aarch64
+            xray_zip: Xray-linux-arm64-v8a.zip
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -45,361 +30,101 @@ jobs:
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          check-latest: true
 
-      # Frontend dist must be built BEFORE go build — Go's //go:embed
-      # all:dist directive in internal/web/web.go requires internal/web/dist/ to exist
-      # at compile time. internal/web/dist/ is .gitignored, so on a fresh CI
-      # checkout it doesn't exist until vite emits it.
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: 'npm'
+          cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - name: Build frontend bundle
-        run: |
-          npm ci
-          npm run build
         working-directory: frontend
-
-      - name: Build 3X-UI
         run: |
-          CURL_RETRY="--retry 5 --retry-all-errors --retry-delay 3"
-          fetch() { wget -q --tries=5 --waitretry=10 --retry-on-http-error=429,500,502,503 "$@"; }
-          export CGO_ENABLED=1
-          export GOOS=linux
-          export GOARCH=${{ matrix.platform }}
-          # Use Bootlin prebuilt cross-toolchains (musl 1.2.5 in stable series)
-          case "${{ matrix.platform }}" in
-            amd64) BOOTLIN_ARCH="x86-64" ;;
-            arm64) BOOTLIN_ARCH="aarch64" ;;
-            armv7) BOOTLIN_ARCH="armv7-eabihf"; export GOARCH=arm GOARM=7 ;;
-            armv6) BOOTLIN_ARCH="armv6-eabihf"; export GOARCH=arm GOARM=6 ;;
-            armv5) BOOTLIN_ARCH="armv5-eabi"; export GOARCH=arm GOARM=5 ;;
-            386) BOOTLIN_ARCH="x86-i686" ;;
-            s390x) BOOTLIN_ARCH="s390x-z13" ;;
-          esac
-          echo "Resolving Bootlin musl toolchain for arch=$BOOTLIN_ARCH (platform=${{ matrix.platform }})"
-          TARBALL_BASE="https://toolchains.bootlin.com/downloads/releases/toolchains/$BOOTLIN_ARCH/tarballs/"
-          TARBALL_URL=$(curl -fsSL $CURL_RETRY "$TARBALL_BASE" | grep -oE "${BOOTLIN_ARCH}--musl--stable-[^\"]+\\.tar\\.xz" | sort -r | head -n1)
-          [ -z "$TARBALL_URL" ] && { echo "Failed to locate Bootlin musl toolchain for arch=$BOOTLIN_ARCH" >&2; exit 1; }
-          echo "Downloading: $TARBALL_URL"
-          cd /tmp
-          curl -fL -sS $CURL_RETRY -o "$(basename "$TARBALL_URL")" "$TARBALL_BASE/$TARBALL_URL"
-          tar -xf "$(basename "$TARBALL_URL")"
-          TOOLCHAIN_DIR=$(find . -maxdepth 1 -type d -name "${BOOTLIN_ARCH}--musl--stable-*" | head -n1)
-          export PATH="$(realpath "$TOOLCHAIN_DIR")/bin:$PATH"
-          export CC=$(realpath "$(find "$TOOLCHAIN_DIR/bin" -name '*-gcc.br_real' -type f -executable | head -n1)")
-          [ -z "$CC" ] && { echo "No gcc.br_real found in $TOOLCHAIN_DIR/bin" >&2; exit 1; }
-          cd -
-          # Stamp the commit into per-commit (dev channel) builds only; tagged
-          # stable releases stay unstamped so config.IsDevBuild() returns false.
-          LDFLAGS="-w -s -linkmode external -extldflags '-static'"
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            LDFLAGS="$LDFLAGS -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${GITHUB_SHA::8} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          fi
-          go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release -v .
-          file xui-release
-          ldd xui-release || echo "Static binary confirmed"
-
-          mkdir x-ui
-          cp xui-release x-ui/
-          cp x-ui.service.debian x-ui/
-          cp x-ui.service.arch x-ui/
-          cp x-ui.service.rhel x-ui/
-          cp x-ui.sh x-ui/
-          mv x-ui/xui-release x-ui/x-ui
-          mkdir x-ui/bin
-          cd x-ui/bin
-
-          # Download dependencies
-          Xray_URL="https://github.com/XTLS/Xray-core/releases/download/v26.11.9/"
-          if [ "${{ matrix.platform }}" == "amd64" ]; then
-            fetch ${Xray_URL}Xray-linux-64.zip
-            unzip Xray-linux-64.zip
-            rm -f Xray-linux-64.zip
-          elif [ "${{ matrix.platform }}" == "arm64" ]; then
-            fetch ${Xray_URL}Xray-linux-arm64-v8a.zip
-            unzip Xray-linux-arm64-v8a.zip
-            rm -f Xray-linux-arm64-v8a.zip
-          elif [ "${{ matrix.platform }}" == "armv7" ]; then
-            fetch ${Xray_URL}Xray-linux-arm32-v7a.zip
-            unzip Xray-linux-arm32-v7a.zip
-            rm -f Xray-linux-arm32-v7a.zip
-          elif [ "${{ matrix.platform }}" == "armv6" ]; then
-            fetch ${Xray_URL}Xray-linux-arm32-v6.zip
-            unzip Xray-linux-arm32-v6.zip
-            rm -f Xray-linux-arm32-v6.zip
-          elif [ "${{ matrix.platform }}" == "386" ]; then
-            fetch ${Xray_URL}Xray-linux-32.zip
-            unzip Xray-linux-32.zip
-            rm -f Xray-linux-32.zip
-          elif [ "${{ matrix.platform }}" == "armv5" ]; then
-            fetch ${Xray_URL}Xray-linux-arm32-v5.zip
-            unzip Xray-linux-arm32-v5.zip
-            rm -f Xray-linux-arm32-v5.zip
-          elif [ "${{ matrix.platform }}" == "s390x" ]; then
-            fetch ${Xray_URL}Xray-linux-s390x.zip
-            unzip Xray-linux-s390x.zip
-            rm -f Xray-linux-s390x.zip
-          fi
-          rm -f geoip.dat geosite.dat
-          fetch https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-          fetch https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-          fetch -O geoip_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat
-          fetch -O geosite_IR.dat https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat
-          fetch -O geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
-          fetch -O geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
-          mv xray xray-linux-${{ matrix.platform }}
-          # mtg-multi (MTProto sidecar) ships prebuilt release binaries whose
-          # platform labels match our matrix, so download and unpack the matching
-          # archive. Only the platforms the fork publishes are packaged — the tag
-          # lookup lives inside that branch so unpackaged platforms (s390x) never
-          # depend on it. The tag comes from the release-page redirect on
-          # github.com — the host the downloads need anyway — because api.github.com
-          # has 503'd whole release runs while asset downloads kept working.
-          case "${{ matrix.platform }}" in
-            amd64|arm64|armv7|armv6|386)
-              MTG_MULTI_VER=$(curl -sf $CURL_RETRY -o /dev/null -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest" | sed -n 's#.*/releases/tag/##p')
-              if [ -z "$MTG_MULTI_VER" ]; then echo "could not resolve the latest mtg-multi release tag"; exit 1; fi
-              MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${{ matrix.platform }}"
-              curl -sfLRO $CURL_RETRY "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
-              tar -xzf "${MTG_PKG}.tar.gz"
-              mv "${MTG_PKG}/mtg-multi" "mtg-linux-${{ matrix.platform }}"
-              rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
-              ;;
-          esac
-          cd ../..
-
-      - name: Package
-        run: |
-          tar -zcvf x-ui-linux-${{ matrix.platform }}.tar.gz x-ui
-          sha256sum x-ui-linux-${{ matrix.platform }}.tar.gz > x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
-
-      - name: Upload files to Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: x-ui-linux-${{ matrix.platform }}
-          path: |
-            ./x-ui-linux-${{ matrix.platform }}.tar.gz
-            ./x-ui-linux-${{ matrix.platform }}.tar.gz.sha256
-
-      - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-linux-${{ matrix.platform }}.tar.gz*
-          file_glob: true
-          overwrite: true
-          prerelease: true
-
-  # =================================
-  #  Windows Build
-  # =================================
-  build-windows:
-    name: Build for Windows
-    permissions:
-      contents: write
-    strategy:
-      matrix:
-        platform:
-          - amd64
-    runs-on: windows-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-          check-latest: true
-
-      # Frontend dist must be built BEFORE go build — see comment on the
-      # Linux job above. This step is identical except npm runs on the
-      # Windows runner here.
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .nvmrc
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
-
-      - name: Build frontend bundle
-        shell: pwsh
-        run: |
-          npm ci
+          npm ci --no-audit --no-fund
           npm run build
-        working-directory: frontend
 
-      - name: Install MSYS2
-        uses: msys2/setup-msys2@v2
-        with:
-          msystem: UCRT64
-          update: true
-          install: >-
-            git
-            mingw-w64-ucrt-x86_64-gcc
-            mingw-w64-ucrt-x86_64-sqlite3
-            mingw-w64-ucrt-x86_64-pkg-config
-
-      - name: Build 3X-UI for Windows (CGO)
-        shell: msys2 {0}
-        run: |
-          export PATH="/c/hostedtoolcache/windows/go/$(ls /c/hostedtoolcache/windows/go | sort -V | tail -n1)/x64/bin:$PATH"
-
-          export CGO_ENABLED=1
-          export GOOS=windows
-          export GOARCH=amd64
-          export CC=x86_64-w64-mingw32-gcc
-
-          which go
-          go version
-          gcc --version
-
-          # Version info + manifest resource: a bare stripped Go exe scores high on AV heuristics.
-          PANEL_VERSION=$(tr -d '[:space:]' < internal/config/version)
-          go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 \
-            --product-version "$PANEL_VERSION" --file-version "$PANEL_VERSION"
-
-          # Stamp the commit into per-commit (dev channel) builds only.
-          LDFLAGS="-w -s"
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            LDFLAGS="$LDFLAGS -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${GITHUB_SHA:0:8} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          fi
-          go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release.exe -v .
-
-      - name: Copy and download resources
-        shell: pwsh
-        run: |
-          $retry = @{ MaximumRetryCount = 5; RetryIntervalSec = 10 }
-          mkdir x-ui
-          Copy-Item xui-release.exe x-ui\3x-ui.exe
-          mkdir x-ui\bin
-          cd x-ui\bin
-
-          # Download Xray for Windows
-          $Xray_URL = "https://github.com/XTLS/Xray-core/releases/download/v26.11.9/"
-          Invoke-WebRequest @retry -Uri "${Xray_URL}Xray-windows-64.zip" -OutFile "Xray-windows-64.zip"
-          Expand-Archive -Path "Xray-windows-64.zip" -DestinationPath .
-          Remove-Item "Xray-windows-64.zip"
-          Remove-Item geoip.dat, geosite.dat -ErrorAction SilentlyContinue
-          Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat" -OutFile "geoip_IR.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat" -OutFile "geosite_IR.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat" -OutFile "geoip_RU.dat"
-          Invoke-WebRequest @retry -Uri "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat" -OutFile "geosite_RU.dat"
-          Rename-Item xray.exe xray-windows-amd64.exe
-
-          # mtg-multi (MTProto sidecar) publishes a prebuilt Windows binary, so
-          # download and unpack it instead of compiling. The tag comes from the
-          # release-page redirect on github.com — not api.github.com, whose
-          # outages have failed release runs while asset downloads kept working.
-          $MTG_MULTI_VER = (curl.exe -sf --retry 5 --retry-all-errors --retry-delay 3 -o NUL -w '%{redirect_url}' "https://github.com/mhsanaei/mtg-multi/releases/latest") -replace '^.*/releases/tag/', ''
-          if (-not $MTG_MULTI_VER -or $MTG_MULTI_VER -notmatch '^v[\d.]+$') { throw "could not resolve the latest mtg-multi release tag" }
-          $MTG_PKG = "mtg-multi-$($MTG_MULTI_VER.TrimStart('v'))-windows-amd64"
-          curl.exe -sfLRO --retry 5 --retry-all-errors --retry-delay 3 "https://github.com/mhsanaei/mtg-multi/releases/download/$MTG_MULTI_VER/$MTG_PKG.zip"
-          Expand-Archive -Path "$MTG_PKG.zip" -DestinationPath "mtg-tmp" -Force
-          Move-Item "mtg-tmp/$MTG_PKG/mtg-multi.exe" "mtg-windows-amd64.exe"
-          Remove-Item -Recurse -Force "mtg-tmp", "$MTG_PKG.zip"
-
-          cd ..
-          Copy-Item -Path ..\windows_files\* -Destination . -Recurse
-          cd ..
-
-      - name: Package to Zip
-        shell: pwsh
-        run: |
-          Compress-Archive -Path .\x-ui -DestinationPath "x-ui-windows-amd64.zip"
-          $hash = (Get-FileHash x-ui-windows-amd64.zip -Algorithm SHA256).Hash.ToLower()
-          [IO.File]::WriteAllText("$PWD\x-ui-windows-amd64.zip.sha256", "$hash  x-ui-windows-amd64.zip`n")
-
-      - name: Upload files to Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: x-ui-windows-amd64
-          path: |
-            ./x-ui-windows-amd64.zip
-            ./x-ui-windows-amd64.zip.sha256
-
-      - name: Upload files to GH release
-        uses: svenstaro/upload-release-action@v2
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
-        with:
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-          tag: ${{ github.ref_name }}
-          file: x-ui-windows-amd64.zip*
-          file_glob: true
-          overwrite: true
-          prerelease: true
-
-  # =================================
-  #  Rolling dev channel (per-commit)
-  # =================================
-  # Publishes/overwrites the build artifacts to a single fixed-tag pre-release
-  # `dev-latest`, force-moved to the new commit on every push to main. The panel's
-  # "Dev" update channel installs from this tag. `--latest=false` is load-bearing:
-  # it keeps releases/latest pointing at the real stable tag, so the stable
-  # channel is unaffected.
-  publish-dev:
-    name: Publish rolling dev release
-    needs: [build, build-windows]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    # Serialize racing pushes; never cancel an in-flight upload, or the dev
-    # release could be left with a partial asset set.
-    concurrency:
-      group: dev-release
-      cancel-in-progress: false
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Download all build artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: dev-artifacts
-          merge-multiple: true
-
-      - name: Publish dev-latest pre-release
+      - name: Build & package Firehawk VPN (${{ matrix.platform }})
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          COMMIT: ${{ github.sha }}
+          MINISIGN_SECRET_KEY: ${{ secrets.FIREHAWK_MINISIGN_SECRET_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.FIREHAWK_MINISIGN_PASSWORD }}
         run: |
-          set -e
-          retry() {
-            for i in 1 2 3 4 5; do
-              "$@" && return 0
-              echo "attempt $i failed: ${*:1:3}" >&2
-              sleep $((i * 5))
-            done
-            return 1
-          }
-          short="${COMMIT::8}"
-          notes="Rolling development build — installs via the panel's Dev update channel.
+          set -euo pipefail
+          ARCH="${{ matrix.platform }}"
+          BOOTLIN_ARCH="${{ matrix.bootlin }}"
+          XRAY_VER="v26.11.9"
 
-          commit=${COMMIT}
-          built=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          # Cross-compile static musl binary for portability across Ubuntu/Debian/RHEL.
+          TARBALL_BASE="https://toolchains.bootlin.com/downloads/releases/toolchains/${BOOTLIN_ARCH}/tarballs/"
+          TARBALL_URL="$(curl -fsSL --retry 5 "$TARBALL_BASE" | grep -oE "${BOOTLIN_ARCH}--musl--stable-[^\"]+\.tar\.xz" | sort -r | head -n1)"
+          [[ -n "$TARBALL_URL" ]] || { echo "Bootlin toolchain not found for $BOOTLIN_ARCH" >&2; exit 1; }
+          mkdir -p /tmp/toolchain
+          curl -fLsS --retry 5 -o "/tmp/toolchain/${TARBALL_URL}" "${TARBALL_BASE}/${TARBALL_URL}"
+          tar -xf "/tmp/toolchain/${TARBALL_URL}" -C /tmp/toolchain
+          TC_DIR="$(find /tmp/toolchain -maxdepth 1 -type d -name "${BOOTLIN_ARCH}--musl--stable-*" | head -n1)"
+          export PATH="$(realpath "$TC_DIR")/bin:$PATH"
+          export CC="$(realpath "$(find "$TC_DIR/bin" -name '*-gcc.br_real' -type f -executable | head -n1)")"
+          export CGO_ENABLED=1 GOOS=linux GOARCH="$ARCH"
 
-          Automated per-commit build from main. Not a stable release."
+          COMMIT="${GITHUB_SHA::8}"
+          BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          PRODUCT_VER="$(tr -d '[:space:]' < internal/config/product_version)"
+          CORE_VER="$(tr -d '[:space:]' < internal/config/version)"
+          CORE_COMMIT="$(tr -d '[:space:]' < internal/config/foundation_commit)"
+          LDFLAGS="-w -s -linkmode external -extldflags '-static' -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${COMMIT} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=${BUILD_DATE}"
 
-          # Force-move the dev-latest tag to this commit so the release tracks it.
-          git tag -f dev-latest "${COMMIT}"
-          retry git push -f origin refs/tags/dev-latest
+          STAGE="$(mktemp -d)"
+          trap 'rm -rf "$STAGE"' EXIT
+          go build -trimpath -buildvcs=false -ldflags "$LDFLAGS" -o "${STAGE}/firehawk-vpn" .
+          test -x "${STAGE}/firehawk-vpn"
 
-          # The release exists on every run but the first; edit-first avoids an
-          # existence probe that can 503 and mis-route into create (422).
-          if ! retry gh release edit dev-latest --prerelease --latest=false \
-              --title "Dev build ${short}" --notes "${notes}"; then
-            retry gh release create dev-latest --prerelease --latest=false \
-              --target "${COMMIT}" --title "Dev build ${short}" --notes "${notes}"
+          mkdir -p "${STAGE}/deploy/systemd" "${STAGE}/deploy/nginx" "${STAGE}/bin"
+          cp deploy/systemd/firehawk-vpn.service deploy/systemd/10-network-admin.conf.example deploy/systemd/20-syscall-filter.conf.example deploy/systemd/PRIVILEGE_MATRIX.md "${STAGE}/deploy/systemd/"
+          cp deploy/nginx/firehawk-vpn.conf.template "${STAGE}/deploy/nginx/"
+          cp deploy/firehawk-vpn-cli.sh "${STAGE}/deploy/"
+          cp install.sh update.sh LICENSE UPSTREAM.md "${STAGE}/"
+
+          # Bundle pinned Xray-core + geodata with SHA-256 and zip-slip verification.
+          curl -fLsS --retry 5 -o "${STAGE}/xray.zip" "https://github.com/XTLS/Xray-core/releases/download/${XRAY_VER}/${{ matrix.xray_zip }}"
+          curl -fLsS --retry 5 -o "${STAGE}/xray.zip.dgst" "https://github.com/XTLS/Xray-core/releases/download/${XRAY_VER}/${{ matrix.xray_zip }}.dgst"
+          XRAY_EXP="$(awk '/^SHA2-256=/{print $2}' "${STAGE}/xray.zip.dgst" | tr -d '[:space:]')"
+          XRAY_ACT="$(sha256sum "${STAGE}/xray.zip" | awk '{print $1}')"
+          [[ -n "$XRAY_EXP" && "$XRAY_EXP" == "$XRAY_ACT" ]] || { echo "Xray SHA-256 mismatch!" >&2; exit 1; }
+          unzip -Z1 "${STAGE}/xray.zip" | grep -Eq '(^/|\.\.)' && { echo "Unsafe path in Xray zip!" >&2; exit 1; }
+          unzip -qo "${STAGE}/xray.zip" -d "${STAGE}/xray-out"
+          install -m 0755 "${STAGE}/xray-out/xray" "${STAGE}/bin/xray-linux-${ARCH}"
+          for gf in geoip.dat geosite.dat; do
+            [[ -f "${STAGE}/xray-out/${gf}" ]] && install -m 0644 "${STAGE}/xray-out/${gf}" "${STAGE}/bin/${gf}" || true
+          done
+          rm -rf "${STAGE}/xray.zip" "${STAGE}/xray.zip.dgst" "${STAGE}/xray-out"
+
+          printf '{"product":"Firehawk VPN","version":"%s","coreVersion":"%s","coreCommit":"%s","commit":"%s","buildDate":"%s","arch":"%s","pinnedXrayVersion":"%s"}\n' \
+            "$PRODUCT_VER" "$CORE_VER" "$CORE_COMMIT" "$COMMIT" "$BUILD_DATE" "$ARCH" "$XRAY_VER" > "${STAGE}/VERSION.json"
+
+          mkdir -p dist-release
+          TAR="dist-release/firehawk-vpn-linux-${ARCH}.tar.gz"
+          tar -C "$STAGE" -czf "$TAR" .
+          (cd dist-release && sha256sum "firehawk-vpn-linux-${ARCH}.tar.gz" > "firehawk-vpn-linux-${ARCH}.tar.gz.sha256")
+
+          # Cryptographic signing: REQUIRED for tagged releases; explicit dry-run marker otherwise.
+          if [[ -n "${MINISIGN_SECRET_KEY}" ]]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+            install -m 0600 /dev/null /tmp/fh-minisign.key
+            trap 'rm -rf "$STAGE" /tmp/fh-minisign.key' EXIT
+            printf '%s\n' "${MINISIGN_SECRET_KEY}" > /tmp/fh-minisign.key
+            printf '%s\n' "${MINISIGN_PASSWORD}" | minisign -Sm "$TAR" -s /tmp/fh-minisign.key -x "${TAR}.minisig"
+            rm -f /tmp/fh-minisign.key
+            echo "Signed release artifact: ${TAR}.minisig"
+          elif [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "::error::FIREHAWK_MINISIGN_SECRET_KEY is required for tagged release builds (${GITHUB_REF})." >&2
+            exit 1
+          else
+            echo "::warning::Unsigned workflow_dispatch build (FIREHAWK_MINISIGN_SECRET_KEY not set)."
+            echo "UNSIGNED NON-PRODUCTION BUILD — do not publish as a signed release." > dist-release/UNSIGNED-BUILD.txt
           fi
 
-          retry gh release upload dev-latest dev-artifacts/*.tar.gz dev-artifacts/*.zip dev-artifacts/*.sha256 --clobber
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: firehawk-vpn-linux-${{ matrix.platform }}
+          path: dist-release/*

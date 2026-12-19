@@ -62,8 +62,8 @@ type sponsorLogo struct {
 }
 
 var (
-	sponsorsURL     = "https://raw.githubusercontent.com/MHSanaei/sponsors/refs/heads/main/3X/sponsors.json"
-	sponsorLogoBase = "https://raw.githubusercontent.com/MHSanaei/sponsors/refs/heads/main/3X/logos/"
+	sponsorsURL     = ""
+	sponsorLogoBase = ""
 	sponsorNow      = time.Now
 
 	// The panel proxies logos from sponsorLogoBase: CSP stays 'self' and no third party sees admin IPs.
@@ -90,6 +90,9 @@ func (s *PanelService) GetSponsors() (*SponsorList, error) {
 }
 
 func cachedSponsors() (*SponsorList, error) {
+	if !config.IsDebug() && sponsorsURL == "" {
+		return &SponsorList{Sponsors: []Sponsor{}}, nil
+	}
 	sponsorsMu.Lock()
 	defer sponsorsMu.Unlock()
 	now := sponsorNow()

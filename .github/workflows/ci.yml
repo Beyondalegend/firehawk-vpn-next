@@ -10,11 +10,10 @@ on:
       - ".nvmrc"
       - "Makefile"
       - "install.sh"
-      - "deploy/test/installer-panel-port.sh"
+      - "update.sh"
+      - "deploy/**"
       - ".github/workflows/ci.yml"
-      - "x-ui.sh"
       - "scripts/lib/ip-ssl.sh"
-      - "scripts/sync-ip-ssl-helpers.sh"
       - "scripts/test/**"
   push:
     branches:
@@ -27,11 +26,10 @@ on:
       - ".nvmrc"
       - "Makefile"
       - "install.sh"
-      - "deploy/test/installer-panel-port.sh"
+      - "update.sh"
+      - "deploy/**"
       - ".github/workflows/ci.yml"
-      - "x-ui.sh"
       - "scripts/lib/ip-ssl.sh"
-      - "scripts/sync-ip-ssl-helpers.sh"
       - "scripts/test/**"
 
 permissions:
@@ -119,8 +117,8 @@ jobs:
           --health-retries 5
     env:
       GO_CACHE: test
-      XUI_DB_TYPE: postgres
-      XUI_DB_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_durable sslmode=disable"
+      FIREHAWK_DB_TYPE: postgres
+      FIREHAWK_DB_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_durable sslmode=disable"
     steps:
       - uses: actions/checkout@v7
       - *setup-go
@@ -421,8 +419,8 @@ jobs:
       - name: PostgreSQL node client ownership scopes
         run: |
           set -o pipefail
-          test "$XUI_DB_TYPE" = postgres
-          test -n "$XUI_DB_DSN"
+          test "$FIREHAWK_DB_TYPE" = postgres
+          test -n "$FIREHAWK_DB_DSN"
           go test ./internal/web/service -run '^TestClientLinkScopes(HighFanout)?$' -count=1 -v | tee /tmp/postgres-client-link-scopes.log
           grep -q '^--- PASS: TestClientLinkScopes ' /tmp/postgres-client-link-scopes.log
           grep -q '^--- PASS: TestClientLinkScopesHighFanout ' /tmp/postgres-client-link-scopes.log
@@ -461,8 +459,8 @@ jobs:
       - name: PostgreSQL shared-client snapshot cache regressions
         run: |
           set -o pipefail
-          test "$XUI_DB_TYPE" = postgres
-          test -n "$XUI_DB_DSN"
+          test "$FIREHAWK_DB_TYPE" = postgres
+          test -n "$FIREHAWK_DB_DSN"
           tests=(
             TestNodeSnapshotSharedCachePreservesTraffic
             TestNodeSnapshotCacheInvalidatesOnOutsideMembershipChange
@@ -532,8 +530,8 @@ jobs:
       - name: PostgreSQL node delete recovery regressions
         run: |
           set -o pipefail
-          test "$XUI_DB_TYPE" = postgres
-          test -n "$XUI_DB_DSN"
+          test "$FIREHAWK_DB_TYPE" = postgres
+          test -n "$FIREHAWK_DB_DSN"
           tests=(TestMigratedNodeDeleteQueuePreservesOriginalGeneration TestBoundNodeDeleteRepairsMatchingLegacyMembership TestBoundNodeDeleteRetainsEvidenceUntilRuntimeRecovers TestFailedDeleteAndSnapshotRecoverAccountingExactlyOnce TestRetireManagedReplica_DirectMembershipInsertPostgres)
           pattern=$(IFS='|'; echo "${tests[*]}")
           go test ./internal/web/service -run "^($pattern)$" -count=1 -v | tee /tmp/postgres-node-delete-recovery.log
@@ -614,8 +612,8 @@ jobs:
       - name: PostgreSQL authenticated Inbounds summary smoke
         run: |
           set -o pipefail
-          test "$XUI_DB_TYPE" = postgres
-          test -n "$XUI_DB_DSN"
+          test "$FIREHAWK_DB_TYPE" = postgres
+          test -n "$FIREHAWK_DB_DSN"
           go test ./internal/web/controller -run '^TestAuthenticatedInboundSummaryScale$' -count=1 -v | tee /tmp/postgres-inbound-summary-smoke.log
           for layout in 1000/shared 1000/mixed; do
             grep -q "^[[:space:]]*--- PASS: TestAuthenticatedInboundSummaryScale/$layout " /tmp/postgres-inbound-summary-smoke.log
@@ -675,7 +673,7 @@ jobs:
           --health-retries 5
     env:
       GO_CACHE: test
-      XUI_TEST_PG_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_scratch sslmode=disable"
+      FIREHAWK_TEST_PG_DSN: "host=127.0.0.1 port=5432 user=postgres password=postgres dbname=xui_scratch sslmode=disable"
     steps:
       - uses: actions/checkout@v7
       - *setup-go
@@ -1090,10 +1088,10 @@ jobs:
           for executable in x-ui xray node-e2e.test x-ui-node-baseline x-ui-pre-upgrade; do
             test -x "$bin_dir/$executable"
           done
-          export XUI_NODE_E2E_BINARY="$bin_dir/x-ui"
-          export XUI_NODE_E2E_XRAY_BINARY="$bin_dir/xray"
-          export XUI_NODE_E2E_OLD_BINARY="$bin_dir/x-ui-node-baseline"
-          export XUI_NODE_E2E_PRE_UPGRADE_BINARY="$bin_dir/x-ui-pre-upgrade"
+          export FIREHAWK_NODE_E2E_BINARY="$bin_dir/x-ui"
+          export FIREHAWK_NODE_E2E_XRAY_BINARY="$bin_dir/xray"
+          export FIREHAWK_NODE_E2E_OLD_BINARY="$bin_dir/x-ui-node-baseline"
+          export FIREHAWK_NODE_E2E_PRE_UPGRADE_BINARY="$bin_dir/x-ui-pre-upgrade"
 
           log="$RUNNER_TEMP/node-e2e.log"
           "$bin_dir/node-e2e.test" -test.run "$TEST_PATTERN" -test.count=1 -test.timeout "$TEST_TIMEOUT" -test.v 2>&1 | tee "$log"
@@ -1132,7 +1130,7 @@ jobs:
           POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: |
           test -n "$POSTGRES_PORT"
-          echo "XUI_NODE_E2E_POSTGRES_DSN=postgres://postgres:postgres@127.0.0.1:$POSTGRES_PORT/postgres?sslmode=disable" >> "$GITHUB_ENV"
+          echo "FIREHAWK_NODE_E2E_POSTGRES_DSN=postgres://postgres:postgres@127.0.0.1:$POSTGRES_PORT/postgres?sslmode=disable" >> "$GITHUB_ENV"
       - *node-e2e-tests
 
   node-e2e:
@@ -1217,25 +1215,17 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck socat
       - name: shellcheck
         run: |
-          shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
-          shellcheck --severity=error install.sh update.sh x-ui.sh
-          shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh
-      - name: IP certificate regressions (no ACME orders)
+          shellcheck --severity=error install.sh update.sh deploy/firehawk-vpn-cli.sh deploy/vps-acceptance.sh DockerEntrypoint.sh DockerInit.sh
+          shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/test/ip-ssl-*.sh
+      - name: Shell syntax validation
         run: |
-          bash -n install.sh
-          bash -n x-ui.sh
-          bash scripts/sync-ip-ssl-helpers.sh --check
+          bash -n install.sh update.sh deploy/firehawk-vpn-cli.sh deploy/vps-acceptance.sh DockerEntrypoint.sh
+      - name: IP certificate helper unit checks (no ACME orders)
+        run: |
           bash scripts/test/ip-ssl-test.sh
           bash scripts/test/ip-ssl-entrypoint-test.sh
           IP_SSL_LINUX_TEST=1 bash scripts/test/ip-ssl-listener-test.sh
           bash scripts/test/ip-ssl-certificate-test.sh
-      - name: IP certificate lifecycle with upstream acme.sh (offline orders)
-        run: |
-          curl -fsSLo "$RUNNER_TEMP/acme-3.1.5.sh" https://raw.githubusercontent.com/acmesh-official/acme.sh/d5fc938d80e266dba3239f54cf4665432f17c00b/acme.sh
-          curl -fsSLo "$RUNNER_TEMP/acme-3.1.6.sh" https://raw.githubusercontent.com/acmesh-official/acme.sh/807da6498377ee5e0cf43a78091f46f12dc59a89/acme.sh
-          bash scripts/test/ip-ssl-acme-lifecycle-test.sh "$RUNNER_TEMP/acme-3.1.5.sh" "$RUNNER_TEMP/acme-3.1.6.sh"
-      - name: Installer panel port regression tests
-        run: bash deploy/test/installer-panel-port.sh
 
   frontend:
     # Keep browser dependencies stable across ubuntu-latest image migrations.

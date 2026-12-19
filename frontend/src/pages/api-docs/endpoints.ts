@@ -4096,4 +4096,73 @@ export const sections: readonly Section[] = [
       },
     ],
   },
+
+  {
+    id: 'admin-resellers',
+    title: 'Resellers (Admin)',
+    description:
+      'Super Admin reseller management endpoints under /panel/api/admin/resellers. Requires an authenticated admin session or admin-scoped Bearer token.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/admin/resellers',
+        summary: 'List all reseller accounts with quota, balance, and client summary statistics.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers',
+        summary: 'Create a new reseller account with limits, pricing policy, and allowed inbounds.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/admin/resellers/:id',
+        summary: 'Get a single reseller account by ID.',
+      },
+      {
+        method: 'PATCH',
+        path: '/panel/api/admin/resellers/:id',
+        summary: 'Update reseller limits, pricing, expiry, or allowed inbounds.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers/:id/suspend',
+        summary: 'Suspend a reseller account and revoke active reseller sessions.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers/:id/restore',
+        summary: 'Restore a suspended reseller account.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers/:id/reset-password',
+        summary: 'Reset a reseller password and invalidate active reseller sessions.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers/:id/balance',
+        summary: 'Apply an audited balance/credit adjustment to a reseller ledger.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/admin/resellers/:id/ledger',
+        summary: 'List immutable financial ledger entries for a reseller.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/admin/resellers/:id/audit',
+        summary: 'List sanitized audit log entries for a reseller.',
+      },
+      {
+        method: 'GET',
+        path: '/panel/api/admin/resellers/:id/operations',
+        summary: 'List provisioning operations and per-target sync states for a reseller.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/resellers/:id/operations/:opId/reconcile',
+        summary: 'Re-evaluate pending/failed per-target sync state for a reseller operation.',
+      },
+    ],
+  },
 ];

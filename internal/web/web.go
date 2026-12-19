@@ -5,6 +5,7 @@ package web
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"embed"
 	"errors"
 	"fmt"
@@ -649,35 +650,28 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		return err
 	}
 	listener = network.NewLimitListener(listener, network.MaxPanelConns, network.MaxPanelConnsPerSource)
-	if certFile != "" || keyFile != "" {
-		cert, err := tls.LoadX509KeyPair(certFile, keyFile)
-		if err == nil {
-			c := &tls.Config{
-				Certificates: []tls.Certificate{cert},
-			}
-			// Opt-in node mTLS: when a trust CA is configured, request and verify
-			// client certs (VerifyClientCertIfGiven keeps browsers working). With
-			// no CA the listener is unchanged.
-			pool, perr := s.settingService.NodeMtlsClientCAPool()
-			switch {
-			case errors.Is(perr, service.ErrNodeMtlsTrustBundleInvalid):
-				logger.Error("Node mTLS is configured but its trust bundle will not parse, so client certificates are not accepted:", perr)
-			case perr != nil:
-				logger.Error("Node mTLS trust bundle could not be read, so client certificates are not accepted:", perr)
-			}
-			if pool != nil {
-				applyNodeMtls(c, pool)
-				logger.Info("Node mTLS enabled: verifying client certificates for the node API")
-			}
-			listener = network.NewAutoHttpsListener(listener)
-			listener = tls.NewListener(listener, c)
-			logger.Info("Web server running HTTPS on", listener.Addr())
-		} else {
-			logger.Error("Error loading certificates:", err)
-			logger.Info("Web server running HTTP on", listener.Addr())
+	var pool *x509.CertPool
+	if certFile != "" && keyFile != "" {
+		var perr error
+		pool, perr = s.settingService.NodeMtlsClientCAPool()
+		switch {
+		case errors.Is(perr, service.ErrNodeMtlsTrustBundleInvalid):
+			logger.Error("Node mTLS is configured but its trust bundle will not parse, so client certificates are not accepted:", perr)
+		case perr != nil:
+			logger.Error("Node mTLS trust bundle could not be read, so client certificates are not accepted:", perr)
 		}
+	}
+	listener, useTLS, err := wrapWebListenerTLS(listener, certFile, keyFile, pool)
+	if err != nil {
+		return err
+	}
+	if useTLS {
+		if pool != nil {
+			logger.Info("Node mTLS enabled: verifying client certificates for the node API")
+		}
+		logger.Info("Web server running HTTPS (TLS 1.2+) on", listener.Addr())
 	} else {
-		logger.Info("Web server running HTTP on", listener.Addr())
+		logger.Warning("Web server running HTTP (no TLS configured) on", listener.Addr())
 	}
 	s.listener = listener
 
@@ -766,7 +760,7 @@ func (s *Server) start(restartXray bool, startTgBot bool) (err error) {
 		if err := s.tgbotService.TestConnection(); err != nil {
 			return fmt.Errorf("telegram API test failed: %w", err)
 		}
-		s.tgbotService.SendMsgToTgbotAdmins("✅ Test message from 3x-ui")
+		s.tgbotService.SendMsgToTgbotAdmins("✅ Test message from Firehawk VPN")
 		return nil
 	})
 
@@ -968,4 +962,32 @@ func scheduleSettingJob(c *cron.Cron, name, spec, fallback string, j cron.Job) c
 	}
 	logger.Infof("%s scheduled, run at %s", name, spec)
 	return c.Schedule(schedule, j)
+}
+
+// wrapWebListenerTLS enforces fail-closed TLS when either certFile or keyFile
+// is configured, while still permitting intentional HTTP-only listeners when both
+// are empty.
+func wrapWebListenerTLS(listener net.Listener, certFile, keyFile string, clientCAPool *x509.CertPool) (net.Listener, bool, error) {
+	if certFile == "" && keyFile == "" {
+		return listener, false, nil
+	}
+	if certFile == "" || keyFile == "" {
+		_ = listener.Close()
+		return nil, false, fmt.Errorf("incomplete TLS configuration: both webCertFile and webKeyFile must be set")
+	}
+	cert, err := tls.LoadX509KeyPair(certFile, keyFile)
+	if err != nil {
+		_ = listener.Close()
+		return nil, false, fmt.Errorf("failed to load configured TLS certificate/key (%s, %s): %w", certFile, keyFile, err)
+	}
+	c := &tls.Config{
+		MinVersion:   tls.VersionTLS12,
+		Certificates: []tls.Certificate{cert},
+	}
+	if clientCAPool != nil {
+		applyNodeMtls(c, clientCAPool)
+	}
+	listener = network.NewAutoHttpsListener(listener)
+	listener = tls.NewListener(listener, c)
+	return listener, true, nil
 }

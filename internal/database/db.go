@@ -111,6 +111,8 @@ func allModels() []any {
 		&model.ResellerClient{},
 		&model.ResellerLedger{},
 		&model.ResellerAuditLog{},
+		&model.ResellerOperation{},
+		&model.ResellerOperationTarget{},
 	}
 }
 
