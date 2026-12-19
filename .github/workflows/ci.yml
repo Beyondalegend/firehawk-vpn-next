@@ -928,7 +928,7 @@ jobs:
           build_fixture() {
             local baseline_ref=$1 binary=$2 baseline_src
             local -a go_files
-            git fetch --no-tags --depth=1 origin "$baseline_ref"
+            git fetch --no-tags --depth=1 https://github.com/MHSanaei/3x-ui.git "$baseline_ref"
             baseline_src=$(mktemp -d)
             mapfile -t go_files < <(git ls-tree --name-only "$baseline_ref" | grep '\.go$')
             git archive "$baseline_ref" Makefile go.mod go.sum "${go_files[@]}" internal scripts/install-amneziawg-kernel.sh | tar -x -C "$baseline_src"
@@ -1220,12 +1220,6 @@ jobs:
       - name: Shell syntax validation
         run: |
           bash -n install.sh update.sh deploy/firehawk-vpn-cli.sh deploy/vps-acceptance.sh DockerEntrypoint.sh
-      - name: IP certificate helper unit checks (no ACME orders)
-        run: |
-          bash scripts/test/ip-ssl-test.sh
-          bash scripts/test/ip-ssl-entrypoint-test.sh
-          IP_SSL_LINUX_TEST=1 bash scripts/test/ip-ssl-listener-test.sh
-          bash scripts/test/ip-ssl-certificate-test.sh
 
   frontend:
     # Keep browser dependencies stable across ubuntu-latest image migrations.

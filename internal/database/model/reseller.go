@@ -53,25 +53,25 @@ func (ResellerClient) TableName() string { return "reseller_clients" }
 // ResellerOperation records the four-stage lifecycle of every reseller client mutation:
 // financial reservation, database mutation, runtime synchronization, and final status.
 type ResellerOperation struct {
-	Id                int     `json:"id" gorm:"primaryKey;autoIncrement"`
-	ResellerId        int     `json:"resellerId" gorm:"column:reseller_id;index;not null"`
-	OpType            string  `json:"opType" gorm:"column:op_type;index;not null"`
-	IdempotencyKey    *string `json:"idempotencyKey,omitempty" gorm:"column:idempotency_key;uniqueIndex"`
-	ClientId          int     `json:"clientId" gorm:"column:client_id;index;not null;default:0"`
-	ClientEmail       string  `json:"clientEmail" gorm:"column:client_email;index;not null;default:''"`
-	CostCents         int64   `json:"costCents" gorm:"column:cost_cents;not null;default:0"`
-	FinancialState    string  `json:"financialState" gorm:"column:financial_state;not null;default:'none'"`
-	DBState           string  `json:"dbState" gorm:"column:db_state;not null;default:'pending'"`
-	RuntimeState      string  `json:"runtimeState" gorm:"column:runtime_state;not null;default:'pending'"`
-	Status            string  `json:"status" gorm:"index;not null;default:'pending'"`
-	LedgerReserveId   int     `json:"ledgerReserveId" gorm:"column:ledger_reserve_id;not null;default:0"`
-	LedgerRefundId    int     `json:"ledgerRefundId" gorm:"column:ledger_refund_id;not null;default:0"`
-	TargetXraySeq     uint64                    `json:"targetXraySeq" gorm:"column:target_xray_seq;not null;default:0"`
-	Attempts          int                       `json:"attempts" gorm:"not null;default:1"`
-	LastError         string                    `json:"lastError" gorm:"column:last_error;not null;default:''"`
-	Targets           []ResellerOperationTarget `json:"targets,omitempty" gorm:"-"`
-	CreatedAt         int64                     `json:"createdAt" gorm:"column:created_at;index;not null;default:0"`
-	UpdatedAt         int64                     `json:"updatedAt" gorm:"column:updated_at;not null;default:0"`
+	Id              int                       `json:"id" gorm:"primaryKey;autoIncrement"`
+	ResellerId      int                       `json:"resellerId" gorm:"column:reseller_id;index;not null"`
+	OpType          string                    `json:"opType" gorm:"column:op_type;index;not null"`
+	IdempotencyKey  *string                   `json:"idempotencyKey,omitempty" gorm:"column:idempotency_key;uniqueIndex"`
+	ClientId        int                       `json:"clientId" gorm:"column:client_id;index;not null;default:0"`
+	ClientEmail     string                    `json:"clientEmail" gorm:"column:client_email;index;not null;default:''"`
+	CostCents       int64                     `json:"costCents" gorm:"column:cost_cents;not null;default:0"`
+	FinancialState  string                    `json:"financialState" gorm:"column:financial_state;not null;default:'none'"`
+	DBState         string                    `json:"dbState" gorm:"column:db_state;not null;default:'pending'"`
+	RuntimeState    string                    `json:"runtimeState" gorm:"column:runtime_state;not null;default:'pending'"`
+	Status          string                    `json:"status" gorm:"index;not null;default:'pending'"`
+	LedgerReserveId int                       `json:"ledgerReserveId" gorm:"column:ledger_reserve_id;not null;default:0"`
+	LedgerRefundId  int                       `json:"ledgerRefundId" gorm:"column:ledger_refund_id;not null;default:0"`
+	TargetXraySeq   uint64                    `json:"targetXraySeq" gorm:"column:target_xray_seq;not null;default:0"`
+	Attempts        int                       `json:"attempts" gorm:"not null;default:1"`
+	LastError       string                    `json:"lastError" gorm:"column:last_error;not null;default:''"`
+	Targets         []ResellerOperationTarget `json:"targets,omitempty" gorm:"-"`
+	CreatedAt       int64                     `json:"createdAt" gorm:"column:created_at;index;not null;default:0"`
+	UpdatedAt       int64                     `json:"updatedAt" gorm:"column:updated_at;not null;default:0"`
 }
 
 func (ResellerOperation) TableName() string { return "reseller_operations" }

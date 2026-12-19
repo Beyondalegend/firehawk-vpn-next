@@ -13,9 +13,9 @@ type pwaAsset struct {
 }
 
 var pwaAssets = map[string]pwaAsset{
-	"manifest.webmanifest": {path: "dist/manifest.webmanifest", contentType: "application/manifest+json; charset=utf-8"},
-	"pwa-register.js":      {path: "dist/pwa-register.js", contentType: "application/javascript; charset=utf-8"},
-	"service-worker.js":    {path: "dist/service-worker.js", contentType: "application/javascript; charset=utf-8"},
+	"manifest.webmanifest":   {path: "dist/manifest.webmanifest", contentType: "application/manifest+json; charset=utf-8"},
+	"pwa-register.js":        {path: "dist/pwa-register.js", contentType: "application/javascript; charset=utf-8"},
+	"service-worker.js":      {path: "dist/service-worker.js", contentType: "application/javascript; charset=utf-8"},
 	"icons/firehawk-16.png":  {path: "dist/icons/firehawk-16.png", contentType: "image/png"},
 	"icons/firehawk-24.png":  {path: "dist/icons/firehawk-24.png", contentType: "image/png"},
 	"icons/firehawk-32.png":  {path: "dist/icons/firehawk-32.png", contentType: "image/png"},

@@ -105,17 +105,17 @@ type BalanceAdjustmentInput struct {
 }
 
 type ResellerStats struct {
-	TotalClients      int64 `json:"totalClients"`
-	ActiveClients     int64 `json:"activeClients"`
-	ExpiredClients    int64 `json:"expiredClients"`
-	TrafficUsedBytes  int64 `json:"trafficUsedBytes"`
-	ArchivedUsedBytes int64 `json:"archivedUsedBytes"`
-	TotalQuotaBytes   int64 `json:"totalQuotaBytes"`
-	BalanceCents      int64 `json:"balanceCents"`
-	CreditLimitCents  int64 `json:"creditLimitCents"`
+	TotalClients      int64  `json:"totalClients"`
+	ActiveClients     int64  `json:"activeClients"`
+	ExpiredClients    int64  `json:"expiredClients"`
+	TrafficUsedBytes  int64  `json:"trafficUsedBytes"`
+	ArchivedUsedBytes int64  `json:"archivedUsedBytes"`
+	TotalQuotaBytes   int64  `json:"totalQuotaBytes"`
+	BalanceCents      int64  `json:"balanceCents"`
+	CreditLimitCents  int64  `json:"creditLimitCents"`
 	Currency          string `json:"currency"`
-	MaxClients        int   `json:"maxClients"`
-	ExpiryTime        int64 `json:"expiryTime"`
+	MaxClients        int    `json:"maxClients"`
+	ExpiryTime        int64  `json:"expiryTime"`
 }
 
 type ResellerSummary struct {

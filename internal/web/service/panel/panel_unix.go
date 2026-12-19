@@ -2,14 +2,7 @@
 
 package panel
 
-import (
-	"os/exec"
-	"syscall"
-)
-
-func setDetachedProcess(cmd *exec.Cmd) {
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-}
+import "syscall"
 
 // processAlive reports whether pid is still a live process, via the standard
 // POSIX kill(pid, 0) liveness check: it sends no actual signal, only checking

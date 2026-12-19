@@ -33,21 +33,35 @@ type fakeRuntimeAdapter struct {
 	}
 }
 
-func (f *fakeRuntimeAdapter) IsRunning() bool         { f.mu.Lock(); defer f.mu.Unlock(); return f.running }
-func (f *fakeRuntimeAdapter) HasPendingRestart() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.pendingRestart }
-func (f *fakeRuntimeAdapter) CurrentApplySeq() uint64 { f.mu.Lock(); defer f.mu.Unlock(); return f.applySeq }
+func (f *fakeRuntimeAdapter) IsRunning() bool { f.mu.Lock(); defer f.mu.Unlock(); return f.running }
+
+func (f *fakeRuntimeAdapter) HasPendingRestart() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.pendingRestart
+}
+
+func (f *fakeRuntimeAdapter) CurrentApplySeq() uint64 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.applySeq
+}
+
 func (f *fakeRuntimeAdapter) LastCompletedSeq() uint64 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.completedSeq
 }
+
 func (f *fakeRuntimeAdapter) LastError() error { f.mu.Lock(); defer f.mu.Unlock(); return f.lastErr }
+
 func (f *fakeRuntimeAdapter) SetToNeedRestart() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.pendingRestart = true
 	f.restartCalls++
 }
+
 func (f *fakeRuntimeAdapter) NodeTargetState(nodeID int, _ *model.ResellerOperation) (string, string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -58,6 +72,7 @@ func (f *fakeRuntimeAdapter) NodeTargetState(nodeID int, _ *model.ResellerOperat
 	}
 	return RuntimeSyncQueued, "awaiting node ack"
 }
+
 func (f *fakeRuntimeAdapter) setNodeState(nodeID int, state, reason string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -82,9 +97,11 @@ type stubProvisioner struct {
 func (p *stubProvisioner) Create(ctx context.Context, payload *ClientCreatePayload) (bool, *ClientNodeApplyResponse, error) {
 	return p.createFn(ctx, payload)
 }
+
 func (p *stubProvisioner) Update(email string, updated model.Client, limitHwid int, presentKeys []string) (bool, *ClientNodeApplyResponse, error) {
 	return p.updateFn(email, updated, limitHwid, presentKeys)
 }
+
 func (p *stubProvisioner) Delete(ctx context.Context, email string, keepTraffic bool) (bool, *ClientNodeApplyResponse, error) {
 	return p.deleteFn(ctx, email, keepTraffic)
 }

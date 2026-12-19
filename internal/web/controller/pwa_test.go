@@ -12,9 +12,9 @@ import (
 func TestServePWAAssets(t *testing.T) {
 	oldDistFS := distFS
 	distFS = fstest.MapFS{
-		"dist/manifest.webmanifest":  &fstest.MapFile{Data: []byte(`{"name":"Firehawk VPN"}`)},
-		"dist/pwa-register.js":       &fstest.MapFile{Data: []byte("register")},
-		"dist/service-worker.js":     &fstest.MapFile{Data: []byte("worker")},
+		"dist/manifest.webmanifest":   &fstest.MapFile{Data: []byte(`{"name":"Firehawk VPN"}`)},
+		"dist/pwa-register.js":        &fstest.MapFile{Data: []byte("register")},
+		"dist/service-worker.js":      &fstest.MapFile{Data: []byte("worker")},
 		"dist/icons/firehawk-192.png": &fstest.MapFile{Data: []byte("icon-192")},
 		"dist/icons/firehawk-512.png": &fstest.MapFile{Data: []byte("icon-512")},
 	}

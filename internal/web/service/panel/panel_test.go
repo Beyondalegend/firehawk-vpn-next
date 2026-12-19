@@ -1,6 +1,7 @@
 package panel
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"runtime"
@@ -356,16 +357,16 @@ func TestGetUpdateStatus(t *testing.T) {
 
 func TestSelfUpdateDisabledAndNoUpstreamFetch(t *testing.T) {
 	svc := &PanelService{}
-	if _, err := svc.StartUpdate(); err != ErrSelfUpdateDisabled {
+	if _, err := svc.StartUpdate(); !errors.Is(err, ErrSelfUpdateDisabled) {
 		t.Fatalf("StartUpdate() err = %v, want ErrSelfUpdateDisabled", err)
 	}
-	if _, err := svc.StartUpdateChannel(true); err != ErrSelfUpdateDisabled {
+	if _, err := svc.StartUpdateChannel(true); !errors.Is(err, ErrSelfUpdateDisabled) {
 		t.Fatalf("StartUpdateChannel(true) err = %v, want ErrSelfUpdateDisabled", err)
 	}
-	if _, err := downloadPanelUpdater(); err != ErrSelfUpdateDisabled {
+	if _, err := downloadPanelUpdater(); !errors.Is(err, ErrSelfUpdateDisabled) {
 		t.Fatalf("downloadPanelUpdater() err = %v, want ErrSelfUpdateDisabled", err)
 	}
-	if _, err := fetchPanelRelease(""); err != ErrSelfUpdateDisabled {
+	if _, err := fetchPanelRelease(""); !errors.Is(err, ErrSelfUpdateDisabled) {
 		t.Fatalf("fetchPanelRelease() err = %v, want ErrSelfUpdateDisabled", err)
 	}
 	info, err := svc.GetUpdateInfo()

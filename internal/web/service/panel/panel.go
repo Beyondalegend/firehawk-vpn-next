@@ -3,9 +3,7 @@ package panel
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
-	"path/filepath"
 	"regexp"
 	"runtime"
 	"strconv"
@@ -42,9 +40,6 @@ type PanelUpdateInfo struct {
 var ErrSelfUpdateDisabled = errors.New("in-panel self-update is disabled until a signed Firehawk update helper is installed; run 'sudo firehawk-vpn-cli update' instead")
 
 const (
-	// devReleaseTag is the fixed-tag rolling pre-release used by CI dev builds.
-	devReleaseTag = "dev-latest"
-
 	updateStatePending = "pending"
 	updateStateSuccess = "success"
 	updateStateFailed  = "failed"
@@ -151,28 +146,6 @@ func (s *PanelService) GetUpdateInfo() (*PanelUpdateInfo, error) {
 func devChannelActive() bool {
 	enabled, err := (&service.SettingService{}).GetDevChannelEnable()
 	return err == nil && enabled
-}
-
-// getDevUpdateInfo compares the running commit against the commit recorded in the
-// rolling dev release.
-func getDevUpdateInfo() (*PanelUpdateInfo, error) {
-	release, err := fetchPanelRelease(devReleaseTag)
-	if err != nil {
-		return nil, err
-	}
-	latestCommit := extractReleaseCommit(release)
-	if latestCommit == "" {
-		return nil, fmt.Errorf("dev release commit is unknown")
-	}
-	currentCommit := config.GetBuildCommit()
-	return &PanelUpdateInfo{
-		Channel:         "dev",
-		CurrentVersion:  config.GetPanelVersion(),
-		CurrentCommit:   shortCommit(currentCommit),
-		LatestCommit:    shortCommit(latestCommit),
-		LatestVersion:   "dev+" + shortCommit(latestCommit),
-		UpdateAvailable: !commitsEqual(currentCommit, latestCommit),
-	}, nil
 }
 
 // StartUpdate starts the official updater using this panel's own channel
@@ -286,10 +259,6 @@ func downloadPanelUpdater() (string, error) {
 	return "", ErrSelfUpdateDisabled
 }
 
-func fetchLatestPanelVersion() (string, error) {
-	return "", ErrSelfUpdateDisabled
-}
-
 // fetchPanelRelease is disabled so Firehawk never queries or downloads upstream
 // MHSanaei/3x-ui releases.
 func fetchPanelRelease(_ string) (*service.Release, error) {
@@ -342,27 +311,6 @@ func commitsEqual(a, b string) bool {
 		a, b = b, a
 	}
 	return strings.HasPrefix(b, a)
-}
-
-func resolveUpdateFolders() (string, string) {
-	mainFolder := strings.TrimSpace(os.Getenv("FIREHAWK_APP_FOLDER"))
-	if mainFolder == "" {
-		mainFolder = strings.TrimSpace(os.Getenv("FIREHAWK_MAIN_FOLDER"))
-	}
-	if mainFolder == "" {
-		if exePath, err := os.Executable(); err == nil {
-			mainFolder = filepath.Dir(exePath)
-		}
-	}
-	if mainFolder == "" {
-		mainFolder = config.GetAppFolder()
-	}
-
-	serviceFolder := os.Getenv("FIREHAWK_SERVICE")
-	if serviceFolder == "" {
-		serviceFolder = "/etc/systemd/system"
-	}
-	return mainFolder, serviceFolder
 }
 
 func isNewerVersion(latest string, current string) bool {
