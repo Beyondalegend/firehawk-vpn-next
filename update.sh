@@ -206,6 +206,13 @@ mv -f "${BIN_TMP}" "${BIN}"
 if [[ -f "${STAGE}/deploy/firehawk-vpn-cli.sh" ]]; then
   install -m 0755 -o root -g root "${STAGE}/deploy/firehawk-vpn-cli.sh" /usr/local/bin/firehawk-vpn-cli
 fi
+if [[ -f "${STAGE}/deploy/firehawk-net-helper.py" || -f "${STAGE}/deploy/firehawk-tun-helper.py" ]]; then
+  install -d -m 0755 -o root -g root "${APP_DIR}/deploy" "${APP_DIR}/deploy/systemd"
+  for h in firehawk-net-helper firehawk-tun-helper; do
+    [[ -f "${STAGE}/deploy/${h}.py" ]] && install -m 0755 -o root -g root "${STAGE}/deploy/${h}.py" "${APP_DIR}/deploy/${h}.py" || true
+    [[ -f "${STAGE}/deploy/systemd/${h}.service" ]] && install -m 0644 -o root -g root "${STAGE}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service" || true
+  done
+fi
 
 # Run additive DB migration as non-root service user.
 sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' migrate"
