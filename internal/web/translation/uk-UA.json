@@ -134,7 +134,8 @@
     "themeLight": "Світла",
     "themeDark": "Темна",
     "themeUltraDark": "Ультратемна",
-    "themeSystem": "Системна"
+    "themeSystem": "Системна",
+    "resellers": "Реселери"
   },
   "pages": {
     "login": {

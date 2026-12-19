@@ -134,7 +134,8 @@
     "themeLight": "روشن",
     "themeDark": "تیره",
     "themeUltraDark": "تیره فوق‌العاده",
-    "themeSystem": "سیستم"
+    "themeSystem": "سیستم",
+    "resellers": "نمایندگان"
   },
   "pages": {
     "login": {

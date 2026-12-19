@@ -134,7 +134,8 @@
     "themeLight": "ライト",
     "themeDark": "ダーク",
     "themeUltraDark": "ウルトラダーク",
-    "themeSystem": "システム"
+    "themeSystem": "システム",
+    "resellers": "リセラー"
   },
   "pages": {
     "login": {

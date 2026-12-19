@@ -134,7 +134,8 @@
     "themeLight": "فاتح",
     "themeDark": "داكن",
     "themeUltraDark": "داكن فائق",
-    "themeSystem": "النظام"
+    "themeSystem": "النظام",
+    "resellers": "الموزعون"
   },
   "pages": {
     "login": {

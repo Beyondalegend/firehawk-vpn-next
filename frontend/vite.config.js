@@ -236,6 +236,7 @@ export default defineConfig({
         index: path.resolve(import.meta.dirname, 'index.html'),
         login: path.resolve(import.meta.dirname, 'login.html'),
         subpage: path.resolve(import.meta.dirname, 'subpage.html'),
+        reseller: path.resolve(import.meta.dirname, 'reseller.html'),
       },
       output: {
         manualChunks(id) {

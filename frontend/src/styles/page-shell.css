@@ -5,6 +5,7 @@
 .settings-page,
 .nodes-page,
 .groups-page,
+.resellers-page,
 .api-docs-page,
 .sponsors-page {
   --bg-page: #f3f5f8;
@@ -20,6 +21,7 @@
 .settings-page.is-dark,
 .nodes-page.is-dark,
 .groups-page.is-dark,
+.resellers-page.is-dark,
 .api-docs-page.is-dark,
 .sponsors-page.is-dark {
   --bg-page: #12151c;
@@ -33,6 +35,7 @@
 .settings-page.is-dark.is-ultra,
 .nodes-page.is-dark.is-ultra,
 .groups-page.is-dark.is-ultra,
+.resellers-page.is-dark.is-ultra,
 .api-docs-page.is-dark.is-ultra,
 .sponsors-page.is-dark.is-ultra {
   --bg-page: #000000;
@@ -74,6 +77,8 @@ button:disabled,
 .nodes-page .ant-layout-content,
 .groups-page .ant-layout,
 .groups-page .ant-layout-content,
+.resellers-page .ant-layout,
+.resellers-page .ant-layout-content,
 .api-docs-page .ant-layout,
 .api-docs-page .ant-layout-content {
   background: transparent;
@@ -86,6 +91,7 @@ button:disabled,
 .settings-page .content-shell,
 .nodes-page .content-shell,
 .groups-page .content-shell,
+.resellers-page .content-shell,
 .api-docs-page .content-shell {
   background: transparent;
 }
@@ -97,6 +103,7 @@ button:disabled,
 .settings-page .content-area,
 .nodes-page .content-area,
 .groups-page .content-area,
+.resellers-page .content-area,
 .hosts-page .content-area {
   padding: 24px;
 }

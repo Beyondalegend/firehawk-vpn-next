@@ -134,7 +134,8 @@
     "themeLight": "Claro",
     "themeDark": "Escuro",
     "themeUltraDark": "Ultra escuro",
-    "themeSystem": "Sistema"
+    "themeSystem": "Sistema",
+    "resellers": "Revendedores"
   },
   "pages": {
     "login": {

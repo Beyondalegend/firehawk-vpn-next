@@ -134,7 +134,8 @@
     "themeLight": "Sáng",
     "themeDark": "Tối",
     "themeUltraDark": "Siêu tối",
-    "themeSystem": "Hệ thống"
+    "themeSystem": "Hệ thống",
+    "resellers": "Đại lý"
   },
   "pages": {
     "login": {

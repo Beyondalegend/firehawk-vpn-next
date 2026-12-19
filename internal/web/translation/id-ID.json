@@ -134,7 +134,8 @@
     "themeLight": "Terang",
     "themeDark": "Gelap",
     "themeUltraDark": "Gelap Ultra",
-    "themeSystem": "Sistem"
+    "themeSystem": "Sistem",
+    "resellers": "Reseller"
   },
   "pages": {
     "login": {

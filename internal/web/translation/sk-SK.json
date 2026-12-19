@@ -134,7 +134,8 @@
     "themeLight": "Svetlá",
     "themeDark": "Tmavá",
     "themeUltraDark": "Ultra tmavá",
-    "themeSystem": "Systém"
+    "themeSystem": "Systém",
+    "resellers": "Predajcovia"
   },
   "pages": {
     "login": {

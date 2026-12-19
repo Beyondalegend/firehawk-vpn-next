@@ -134,7 +134,8 @@
     "themeLight": "浅色",
     "themeDark": "深色",
     "themeUltraDark": "极致深色",
-    "themeSystem": "跟随系统"
+    "themeSystem": "跟随系统",
+    "resellers": "经销商"
   },
   "pages": {
     "login": {

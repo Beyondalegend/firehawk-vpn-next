@@ -85,7 +85,7 @@ func normalizeWebBasePath(basePath string) string {
 }
 
 func pwaHeadInjection(basePath, pageName string) []byte {
-	if pageName != "index.html" && pageName != "login.html" {
+	if pageName != "index.html" && pageName != "login.html" && pageName != "reseller.html" {
 		return nil
 	}
 

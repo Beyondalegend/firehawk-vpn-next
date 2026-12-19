@@ -345,6 +345,10 @@ func NewResellerPortalController(g *gin.RouterGroup, svc *service.ResellerServic
 }
 
 func (a *ResellerPortalController) initRouter(g *gin.RouterGroup) {
+	// Isolated Reseller Portal SPA shell (CSRF token + favicons injected by serveDistPage).
+	g.GET("/reseller", func(c *gin.Context) { serveDistPage(c, "reseller.html") })
+	g.GET("/reseller/", func(c *gin.Context) { serveDistPage(c, "reseller.html") })
+
 	r := g.Group("/reseller/api")
 	r.Use(middleware.CSRFMiddleware(getRemoteIp))
 	r.POST("/login", a.login)

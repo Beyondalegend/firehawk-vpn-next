@@ -168,7 +168,9 @@ export default function PanelUpdateModal({
             <Tag color="orange">{formatPanelVersion(window.FIREHAWK_VER || '2.0.0-dev')}</Tag>
           </div>
           <div className="version-list-item">
-            <span>{isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}</span>
+            <span>
+              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
+            </span>
             {isDev ? (
               <Tag color="green">{info.currentCommit || '?'}</Tag>
             ) : (

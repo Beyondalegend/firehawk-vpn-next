@@ -134,7 +134,8 @@
     "themeLight": "Açık",
     "themeDark": "Koyu",
     "themeUltraDark": "Ultra koyu",
-    "themeSystem": "Sistem"
+    "themeSystem": "Sistem",
+    "resellers": "Bayiler"
   },
   "pages": {
     "login": {

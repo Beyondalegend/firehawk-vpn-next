@@ -134,7 +134,8 @@
     "themeLight": "淺色",
     "themeDark": "深色",
     "themeUltraDark": "極致深色",
-    "themeSystem": "跟隨系統"
+    "themeSystem": "跟隨系統",
+    "resellers": "經銷商"
   },
   "pages": {
     "login": {
