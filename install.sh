@@ -148,7 +148,7 @@ check_resources() {
 }
 
 install_packages() {
-  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl minisign)
+  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl)
   if [[ "${WITH_NGINX}" -eq 1 ]]; then
     pkgs+=(nginx)
     if [[ -n "${DOMAIN}" && "${HTTP_ONLY}" -eq 0 ]]; then
@@ -190,6 +190,34 @@ verify_tar_safe() {
   done <<< "${listing}"
 }
 
+ensure_minisign() {
+  command -v minisign >/dev/null 2>&1 && return 0
+  if [[ "${PKG_MGR}" == "apt" ]]; then
+    apt-get install -y -qq minisign >/dev/null 2>&1 && command -v minisign >/dev/null 2>&1 && return 0
+  elif [[ "${PKG_MGR}" == "dnf" ]]; then
+    dnf install -y -q minisign >/dev/null 2>&1 && command -v minisign >/dev/null 2>&1 && return 0
+  fi
+  # Fallback for Ubuntu 22.04 and older distros without a minisign package.
+  local ms_ver="0.12"
+  local ms_sha256="9a599b48ba6eb7b1e80f12f36b94ceca7c00b7a5173c95c3efc88d9822957e73"
+  local ms_arch="x86_64"
+  [[ "${ARCH}" == "arm64" ]] && ms_arch="aarch64"
+  local ms_tmp
+  ms_tmp="$(mktemp -d)"
+  log "Installing pinned minisign ${ms_ver} (${ms_arch})..."
+  curl -fsSL --retry 3 --retry-delay 2 -o "${ms_tmp}/minisign.tar.gz" \
+    "https://github.com/jedisct1/minisign/releases/download/${ms_ver}/minisign-${ms_ver}-linux.tar.gz"
+  local ms_actual
+  ms_actual="$(sha256sum "${ms_tmp}/minisign.tar.gz" | awk '{print $1}')"
+  if [[ "${ms_actual}" != "${ms_sha256}" ]]; then
+    rm -rf "${ms_tmp}"
+    die "minisign SHA-256 mismatch (expected=${ms_sha256}, actual=${ms_actual})"
+  fi
+  tar -xzf "${ms_tmp}/minisign.tar.gz" -C "${ms_tmp}" "minisign-linux/${ms_arch}/minisign"
+  install -m 0755 -o root -g root "${ms_tmp}/minisign-linux/${ms_arch}/minisign" /usr/local/bin/minisign
+  rm -rf "${ms_tmp}"
+}
+
 verify_signature_and_checksum() {
   local archive="$1" sha_file="$2" sig_file="$3"
   if [[ -f "${sha_file}" ]]; then
@@ -205,6 +233,7 @@ verify_signature_and_checksum() {
   fi
 
   if [[ -n "${MINISIGN_PUBKEY}" ]]; then
+    ensure_minisign
     command -v minisign >/dev/null 2>&1 || die "minisign is required when --minisign-pubkey is configured."
     [[ -f "${sig_file}" ]] || die "Signature file ${sig_file} is required when --minisign-pubkey is configured."
     if [[ -f "${MINISIGN_PUBKEY}" ]]; then
