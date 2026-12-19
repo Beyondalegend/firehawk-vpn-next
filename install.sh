@@ -871,6 +871,10 @@ main() {
     fi
   else
     log "Existing database detected at ${DATA_DIR}/firehawk.db; running additive migrate only."
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "${SERVICE_NAME}"; then
+      log "Stopping running ${SERVICE_NAME} briefly for database migration..."
+      systemctl stop "${SERVICE_NAME}"
+    fi
     sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' migrate"
   fi
 
