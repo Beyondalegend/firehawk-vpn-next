@@ -44,14 +44,80 @@ WITH_NGINX=0
 HTTP_ONLY=0
 CONFIGURE_FIREWALL=0
 PANEL_PORT="${FIREHAWK_PORT:-2053}"
+PORT_EXPLICIT=0
+[[ -n "${FIREHAWK_PORT:-}" ]] && PORT_EXPLICIT=1
 WEB_BASE_PATH="${FIREHAWK_BASE_PATH:-}"
 ADMIN_USER="${FIREHAWK_ADMIN_USER:-}"
 ADMIN_PASS="${FIREHAWK_ADMIN_PASSWORD:-}"
 PINNED_XRAY_VERSION="v26.11.9"
+RESOLVED_TAG=""
+SSL_ENABLED=0
+SSL_DESC="Disabled (HTTP only)"
+ACCESS_HOST=""
+GENERATED_CREDS=0
 
-log()  { printf '[firehawk-install] %s\n' "$*"; }
-warn() { printf '[firehawk-install] WARN: %s\n' "$*" >&2; }
-die()  { printf '[firehawk-install] ERROR: %s\n' "$*" >&2; exit 1; }
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  RED='\033[0;31m'
+  GREEN='\033[0;32m'
+  YELLOW='\033[0;33m'
+  CYAN='\033[0;36m'
+  NC='\033[0m'
+else
+  RED='' GREEN='' YELLOW='' CYAN='' NC=''
+fi
+
+log()     { printf '%b[firehawk-install]%b %s\n' "${CYAN}" "${NC}" "$*"; }
+ok()      { printf '%b%s%b\n' "${GREEN}" "$*" "${NC}"; }
+info()    { printf '%b%s%b\n' "${CYAN}" "$*" "${NC}"; }
+warn()    { printf '%b[firehawk-install] WARN:%b %s\n' "${YELLOW}" "${NC}" "$*" >&2; }
+die()     { printf '%b[firehawk-install] ERROR:%b %s\n' "${RED}" "${NC}" "$*" >&2; exit 1; }
+banner()  {
+  printf '\n%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  printf '%b     %s%b\n' "${CYAN}" "$1" "${NC}"
+  printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+}
+
+gen_rand() {
+  local len="$1"
+  local out=""
+  while [[ "${#out}" -lt "${len}" ]]; do
+    out+="$(openssl rand -base64 "$((len * 2))" | tr -dc 'A-Za-z0-9')"
+  done
+  printf '%s' "${out:0:${len}}"
+}
+
+detect_public_ipv4() {
+  local ip=""
+  for url in "https://api.ipify.org" "https://ipv4.icanhazip.com" "https://ifconfig.me/ip"; do
+    ip="$(curl -4 -fsS --max-time 5 "${url}" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+      printf '%s' "${ip}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+is_port_in_use() {
+  local p="$1"
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnH "sport = :${p}" 2>/dev/null | grep -q .
+    return $?
+  fi
+  return 1
+}
+
+pick_random_port() {
+  local p i
+  for i in $(seq 1 30); do
+    p="$((10000 + RANDOM % 55000))"
+    if ! is_port_in_use "${p}"; then
+      printf '%s' "${p}"
+      return 0
+    fi
+  done
+  printf '%s' "$((10000 + RANDOM % 55000))"
+}
 
 usage() {
   cat <<'EOF'
@@ -83,7 +149,7 @@ while [[ $# -gt 0 ]]; do
     --local-archive) LOCAL_ARCHIVE="$2"; shift 2 ;;
     --minisign-pubkey) MINISIGN_PUBKEY="$2"; shift 2 ;;
     --allow-unsigned-dev) ALLOW_UNSIGNED_DEV=1; shift ;;
-    --port) PANEL_PORT="$2"; shift 2 ;;
+    --port) PANEL_PORT="$2"; PORT_EXPLICIT=1; shift 2 ;;
     --base-path) WEB_BASE_PATH="$2"; shift 2 ;;
     --username) ADMIN_USER="$2"; shift 2 ;;
     --password) ADMIN_PASS="$2"; shift 2 ;;
@@ -137,7 +203,8 @@ detect_os() {
       fi
       ;;
   esac
-  log "Detected OS: ${OS_ID} ${OS_VER} (${PKG_MGR}), arch: ${ARCH}"
+  ok "The OS release is: ${OS_ID} ${OS_VER}"
+  ok "Arch: ${ARCH}"
 }
 
 check_resources() {
@@ -464,10 +531,208 @@ configure_firewall() {
   fi
 }
 
+install_acme_sh() {
+  if ! command -v socat >/dev/null 2>&1 || ! command -v crontab >/dev/null 2>&1; then
+    if [[ "${PKG_MGR}" == "apt" ]]; then
+      export DEBIAN_FRONTEND=noninteractive
+      apt-get install -y -qq socat cron >/dev/null 2>&1 || true
+    else
+      dnf install -y -q socat cronie >/dev/null 2>&1 || true
+    fi
+  fi
+  if [[ ! -x /root/.acme.sh/acme.sh ]]; then
+    info "Installing acme.sh for SSL certificate management..."
+    local acme_email="${1:-noreply@firehawk.invalid}"
+    curl -fsSL https://get.acme.sh | sh -s email="${acme_email}" >/dev/null
+    ok "acme.sh installed successfully"
+  fi
+}
+
+fix_cert_perms() {
+  local cert_file="${CERT_DIR}/fullchain.pem"
+  local key_file="${CERT_DIR}/privkey.pem"
+  [[ -f "${cert_file}" ]] && chown "root:${SERVICE_USER}" "${cert_file}" && chmod 0644 "${cert_file}"
+  [[ -f "${key_file}" ]] && chown "root:${SERVICE_USER}" "${key_file}" && chmod 0640 "${key_file}"
+}
+
+apply_panel_cert_settings() {
+  local cert_file="${CERT_DIR}/fullchain.pem"
+  local key_file="${CERT_DIR}/privkey.pem"
+  info "Setting certificate paths for the panel..."
+  sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' setting -webCert '${cert_file}' -webCertKey '${key_file}'"
+  ok "Certificate paths configured successfully"
+}
+
+prompt_acme_port() {
+  local acme_port="80"
+  read -r -p "Port to use for ACME HTTP-01 listener (default 80): " input_port || true
+  [[ -n "${input_port}" ]] && acme_port="${input_port}"
+  if [[ ! "${acme_port}" =~ ^[0-9]+$ || "${acme_port}" -lt 1 || "${acme_port}" -gt 65535 ]]; then
+    warn "Invalid ACME port '${acme_port}'; falling back to 80."
+    acme_port="80"
+  fi
+  info "Using port ${acme_port} for standalone validation."
+  if is_port_in_use "${acme_port}"; then
+    warn "Port ${acme_port} appears to be in use. Standalone HTTP-01 validation may fail."
+  else
+    ok "Port ${acme_port} is free and ready for standalone validation."
+  fi
+  ACME_HTTP_PORT="${acme_port}"
+}
+
+interactive_ssl_setup() {
+  local cert_file="${CERT_DIR}/fullchain.pem"
+  local key_file="${CERT_DIR}/privkey.pem"
+  local reload_cmd="chown root:${SERVICE_USER} ${cert_file} ${key_file} && chmod 0644 ${cert_file} && chmod 0640 ${key_file} && systemctl restart ${SERVICE_NAME} || true"
+
+  banner "SSL Certificate Setup (RECOMMENDED)"
+  printf 'SSL is strongly recommended. Skip only if a reverse proxy\n'
+  printf 'or SSH tunnel handles TLS for you.\n'
+  printf "Let's Encrypt now supports both domains and IP addresses!\n\n"
+  printf 'Choose SSL certificate setup method:\n'
+  printf "1. Let's Encrypt for Domain (90-day validity, auto-renews)\n"
+  printf "2. Let's Encrypt for IP Address (6-day validity, auto-renews)\n"
+  printf '3. Custom SSL Certificate (Path to existing files)\n'
+  printf '4. Skip SSL (advanced — behind reverse proxy / SSH tunnel only)\n'
+  printf '%bNote: Options 1 & 2 require port 80 open. Option 3 requires manual paths.%b\n' "${YELLOW}" "${NC}"
+  printf '%bNote: Option 4 serves the panel over plain HTTP — only safe behind nginx/Caddy or an SSH tunnel.%b\n' "${YELLOW}" "${NC}"
+
+  local ssl_choice="2"
+  read -r -p "Choose an option (default 2 for IP): " input_choice || true
+  [[ -n "${input_choice}" ]] && ssl_choice="${input_choice}"
+
+  case "${ssl_choice}" in
+    1)
+      local ssl_domain="" ssl_email=""
+      read -r -p "Enter your domain name (e.g. panel.example.com): " ssl_domain || true
+      if [[ -z "${ssl_domain}" || ! "${ssl_domain}" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ || "${ssl_domain}" == *".."* ]]; then
+        warn "Invalid domain name; skipping SSL setup."
+        return 0
+      fi
+      read -r -p "Enter email for Let's Encrypt notifications (optional): " ssl_email || true
+      install_acme_sh "${ssl_email:-noreply@firehawk.invalid}"
+      prompt_acme_port
+      info "Issuing domain certificate for ${ssl_domain}..."
+      /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
+      if /root/.acme.sh/acme.sh --issue -d "${ssl_domain}" --standalone --httpport "${ACME_HTTP_PORT}" --keylength ec-256; then
+        /root/.acme.sh/acme.sh --install-cert -d "${ssl_domain}" --ecc \
+          --key-file "${key_file}" \
+          --fullchain-file "${cert_file}" \
+          --reloadcmd "${reload_cmd}"
+        fix_cert_perms
+        apply_panel_cert_settings
+        SSL_ENABLED=1
+        SSL_DESC="Let's Encrypt Domain"
+        ACCESS_HOST="${ssl_domain}"
+        ok "✓ Let's Encrypt domain certificate configured successfully"
+      else
+        warn "Let's Encrypt domain certificate issuance failed. Panel will continue without TLS until configured."
+      fi
+      ;;
+    2)
+      info "Using Let's Encrypt for IP certificate (shortlived profile)..."
+      local pub_ip="" confirm_ip="" ipv6=""
+      pub_ip="$(detect_public_ipv4 || true)"
+      if [[ -n "${pub_ip}" ]]; then
+        read -r -p "Is ${pub_ip} the correct incoming public IPv4 address for this server? [Default y]: " confirm_ip || true
+        if [[ "${confirm_ip}" =~ ^[Nn]$ ]]; then
+          read -r -p "Enter the public IPv4 address for this server: " pub_ip || true
+        fi
+      else
+        read -r -p "Enter the public IPv4 address for this server: " pub_ip || true
+      fi
+      if [[ ! "${pub_ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        warn "Invalid IPv4 address '${pub_ip}'; skipping SSL setup."
+        return 0
+      fi
+      read -r -p "Do you have an IPv6 address to include? (leave empty to skip): " ipv6 || true
+      info "Setting up Let's Encrypt IP certificate (shortlived profile)..."
+      printf 'Note: IP certificates are valid for ~6 days and will auto-renew.\n'
+      printf 'Default listener is port 80. If you choose another port, ensure external port 80 forwards to it.\n'
+      install_acme_sh "noreply@firehawk.invalid"
+      prompt_acme_port
+      local -a ip_args=(-d "${pub_ip}")
+      if [[ -n "${ipv6}" ]]; then
+        if [[ "${ipv6}" =~ ^[0-9a-fA-F:]+$ ]]; then
+          ip_args+=(-d "${ipv6}")
+        else
+          warn "Ignoring invalid IPv6 address '${ipv6}'."
+        fi
+      fi
+      info "Issuing IP certificate for ${pub_ip}..."
+      /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
+      if /root/.acme.sh/acme.sh --issue "${ip_args[@]}" --standalone --httpport "${ACME_HTTP_PORT}" --certificate-profile shortlived --days 6 --keylength ec-256; then
+        /root/.acme.sh/acme.sh --install-cert -d "${pub_ip}" --ecc \
+          --key-file "${key_file}" \
+          --fullchain-file "${cert_file}" \
+          --reloadcmd "${reload_cmd}"
+        fix_cert_perms
+        apply_panel_cert_settings
+        SSL_ENABLED=1
+        SSL_DESC="Let's Encrypt IP"
+        ACCESS_HOST="${pub_ip}"
+        ok "IP certificate installed and configured successfully!"
+        printf 'Certificate valid for ~6 days, auto-renews via acme.sh cron job.\n'
+        ok "✓ Let's Encrypt IP certificate configured successfully"
+      else
+        warn "Let's Encrypt IP certificate issuance failed. Panel will continue without TLS until configured."
+      fi
+      ;;
+    3)
+      local src_cert="" src_key=""
+      read -r -p "Path to SSL certificate file (fullchain.pem): " src_cert || true
+      read -r -p "Path to SSL private key file (privkey.pem): " src_key || true
+      if [[ -f "${src_cert}" && -f "${src_key}" ]]; then
+        install -m 0644 -o root -g "${SERVICE_USER}" "${src_cert}" "${cert_file}"
+        install -m 0640 -o root -g "${SERVICE_USER}" "${src_key}" "${key_file}"
+        apply_panel_cert_settings
+        SSL_ENABLED=1
+        SSL_DESC="Custom SSL"
+        ACCESS_HOST="$(detect_public_ipv4 || echo '<SERVER-IP>')"
+        ok "✓ Custom SSL certificate configured successfully"
+      else
+        warn "Certificate or key file not found; skipping SSL setup."
+      fi
+      ;;
+    4)
+      warn "Skipping SSL setup. Panel will be served over plain HTTP."
+      SSL_ENABLED=0
+      SSL_DESC="Disabled (HTTP only)"
+      ;;
+    *)
+      warn "Unknown option '${ssl_choice}'; skipping SSL setup."
+      ;;
+  esac
+}
+
+print_control_menu_box() {
+  printf '\n%b┌──────────────────────────────────────────────────────────┐%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli control menu usages (subcommands):     │%b\n' "${CYAN}" "${NC}"
+  printf '%b│                                                          │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli            - Admin Management Script   │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli start      - Start                     │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli stop       - Stop                      │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli restart    - Restart                   │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli status     - Current Status            │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli settings   - Current Settings          │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli health     - Health Check              │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli logs       - Check logs                │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli backup     - Backup database/config    │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli restore    - Restore backup            │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli update     - Update                    │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli rollback   - Rollback last update      │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli repair     - Repair permissions/unit   │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli uninstall  - Uninstall                 │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli version    - Show version              │%b\n' "${CYAN}" "${NC}"
+  printf '%b└──────────────────────────────────────────────────────────┘%b\n' "${CYAN}" "${NC}"
+}
+
 main() {
   ARCH="$(detect_arch)"
   detect_os
+  info "Running..."
   check_resources
+  info "Installing required packages..."
   install_packages
 
   local tmp_work archive sha_file sig_file
@@ -479,14 +744,25 @@ main() {
     archive="${LOCAL_ARCHIVE}"
     sha_file="${LOCAL_ARCHIVE}.sha256"
     sig_file="${LOCAL_ARCHIVE}.minisig"
+    RESOLVED_TAG="local"
   else
     local url
     url="$(resolve_download_url)"
+    if [[ "${VERSION}" == "latest" && -z "${RELEASE_BASE_URL}" ]]; then
+      RESOLVED_TAG="$(curl -fsSL --max-time 8 "https://api.github.com/repos/${RELEASE_REPO}/releases/latest" 2>/dev/null | jq -r '.tag_name // empty' 2>/dev/null || true)"
+      [[ -n "${RESOLVED_TAG}" ]] || RESOLVED_TAG="latest"
+    else
+      RESOLVED_TAG="${VERSION}"
+    fi
     archive="${tmp_work}/firehawk-vpn-linux-${ARCH}.tar.gz"
     sha_file="${archive}.sha256"
     sig_file="${archive}.minisig"
-    log "Downloading ${url}..."
-    curl -fsSL --retry 3 --retry-delay 2 -o "${archive}" "${url}"
+    ok "Got Firehawk VPN latest version: ${RESOLVED_TAG}, beginning the installation..."
+    if [[ -t 1 && "${NONINTERACTIVE}" -eq 0 ]]; then
+      curl -fSL --progress-bar --retry 3 --retry-delay 2 -o "${archive}" "${url}"
+    else
+      curl -fsSL --retry 3 --retry-delay 2 -o "${archive}" "${url}"
+    fi
     curl -fsSL --retry 3 --retry-delay 2 -o "${sha_file}" "${url}.sha256"
     if [[ -n "${MINISIGN_PUBKEY}" ]]; then
       curl -fsSL --retry 3 --retry-delay 2 -o "${sig_file}" "${url}.minisig"
@@ -539,26 +815,116 @@ main() {
 
   # Initialize DB schema as dedicated service user (never root).
   if [[ ! -f "${DATA_DIR}/firehawk.db" ]]; then
-    sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' migrate"
+    if [[ "${NONINTERACTIVE}" -eq 0 ]]; then
+      if [[ "${PORT_EXPLICIT}" -eq 0 ]]; then
+        echo ""
+        local custom_port_choice=""
+        read -r -p "Would you like to customize the Panel Port settings? (If not, a random port will be applied) [y/N]: " custom_port_choice || true
+        if [[ "${custom_port_choice}" =~ ^[Yy]$ ]]; then
+          while true; do
+            local input_p=""
+            read -r -p "Please set up the panel port: " input_p || true
+            if [[ "${input_p}" =~ ^[0-9]+$ && "${input_p}" -ge 1 && "${input_p}" -le 65535 ]]; then
+              PANEL_PORT="${input_p}"
+              break
+            fi
+            warn "Please enter a valid port number between 1 and 65535."
+          done
+        else
+          PANEL_PORT="$(pick_random_port)"
+        fi
+        printf '%bYour Panel Port is: %s%b\n' "${YELLOW}" "${PANEL_PORT}" "${NC}"
+      fi
+      if [[ -z "${ADMIN_USER}" && -z "${ADMIN_PASS}" ]]; then
+        ADMIN_USER="$(gen_rand 10)"
+        ADMIN_PASS="$(gen_rand 12)"
+        GENERATED_CREDS=1
+      fi
+      if [[ -z "${WEB_BASE_PATH}" ]]; then
+        WEB_BASE_PATH="$(gen_rand 18)"
+      fi
+    fi
+
+    sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' migrate" >/dev/null
     local args=(-port "${PANEL_PORT}")
     [[ -n "${ADMIN_USER}" ]] && args+=(-username "${ADMIN_USER}")
     [[ -n "${ADMIN_PASS}" ]] && args+=(-password "${ADMIN_PASS}")
     [[ -n "${WEB_BASE_PATH}" ]] && args+=(-webBasePath "${WEB_BASE_PATH}")
     [[ "${WITH_NGINX}" -eq 1 ]] && args+=(-listenIP "127.0.0.1")
-    sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' setting $(printf '%q ' "${args[@]}")"
+    sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' setting $(printf '%q ' "${args[@]}")" >/dev/null
+    ok "Port set successfully: ${PANEL_PORT}"
+    if [[ -n "${ADMIN_USER}" && -n "${ADMIN_PASS}" ]]; then
+      ok "Username and password updated successfully"
+    fi
+    if [[ -n "${WEB_BASE_PATH}" ]]; then
+      ok "Base URI path set successfully"
+    fi
   else
     log "Existing database detected at ${DATA_DIR}/firehawk.db; running additive migrate only."
     sudo -u "${SERVICE_USER}" bash -c "set -a; source '${ENV_FILE}'; set +a; '${APP_DIR}/firehawk-vpn' migrate"
   fi
 
-  configure_nginx_and_tls
+  if [[ "${WITH_NGINX}" -eq 1 ]]; then
+    configure_nginx_and_tls
+    if [[ "${HTTP_ONLY}" -eq 0 && -n "${DOMAIN}" ]]; then
+      SSL_ENABLED=1
+      SSL_DESC="Let's Encrypt Domain (Nginx)"
+      ACCESS_HOST="${DOMAIN}"
+    fi
+  elif [[ "${NONINTERACTIVE}" -eq 0 && "${HTTP_ONLY}" -eq 0 && ! -f "${CERT_DIR}/fullchain.pem" ]]; then
+    interactive_ssl_setup
+  elif [[ -f "${CERT_DIR}/fullchain.pem" && -f "${CERT_DIR}/privkey.pem" ]]; then
+    SSL_ENABLED=1
+    SSL_DESC="Existing certificate"
+  fi
   configure_firewall
 
+  local scheme="http"
+  [[ "${SSL_ENABLED}" -eq 1 ]] && scheme="https"
+  if [[ -z "${ACCESS_HOST}" ]]; then
+    ACCESS_HOST="$(detect_public_ipv4 || echo '<SERVER-IP>')"
+  fi
+  local access_url="${scheme}://${ACCESS_HOST}:${PANEL_PORT}/"
+  [[ -n "${WEB_BASE_PATH}" ]] && access_url="${scheme}://${ACCESS_HOST}:${PANEL_PORT}/${WEB_BASE_PATH#/}"
+
+  if [[ "${GENERATED_CREDS}" -eq 1 || ( -n "${ADMIN_USER}" && -n "${ADMIN_PASS}" ) ]]; then
+    banner "Panel Installation Complete!"
+    printf 'Username:    %s\n' "${ADMIN_USER}"
+    printf 'Password:    %s\n' "${ADMIN_PASS}"
+    printf 'Port:        %s\n' "${PANEL_PORT}"
+    printf 'WebBasePath: %s\n' "${WEB_BASE_PATH}"
+    printf 'Database:    SQLite (%s/firehawk.db)\n' "${DATA_DIR}"
+    printf 'Access URL:  %s\n' "${access_url}"
+    printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+    printf '%b⚠ IMPORTANT: Save these credentials securely!%b\n' "${YELLOW}" "${NC}"
+    if [[ "${SSL_ENABLED}" -eq 1 ]]; then
+      printf '%b⚠ SSL Certificate: Enabled and configured (%s)%b\n' "${GREEN}" "${SSL_DESC}" "${NC}"
+    else
+      printf '%b⚠ SSL Certificate: Disabled (plain HTTP)%b\n' "${YELLOW}" "${NC}"
+    fi
+    local res_file="${CONFIG_DIR}/install-result.env"
+    (
+      umask 077
+      cat > "${res_file}" <<EOF
+FIREHAWK_USERNAME=${ADMIN_USER}
+FIREHAWK_PASSWORD=${ADMIN_PASS}
+FIREHAWK_PORT=${PANEL_PORT}
+FIREHAWK_WEB_BASE_PATH=${WEB_BASE_PATH}
+FIREHAWK_ACCESS_URL=${access_url}
+FIREHAWK_SSL=${SSL_DESC}
+EOF
+    )
+    chown root:root "${res_file}"
+    chmod 0600 "${res_file}"
+    log "Install result written to ${res_file} (mode 600)."
+  fi
+
+  info "Setting up systemd unit..."
   if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
     systemctl reset-failed "${SERVICE_NAME}" 2>/dev/null || true
     systemctl enable "${SERVICE_NAME}"
     systemctl restart "${SERVICE_NAME}"
-    sleep 1
+    sleep 2
     if [[ -x "${CLI_PATH}" ]]; then
       "${CLI_PATH}" health || die "Post-install health check failed; check 'journalctl -u ${SERVICE_NAME}'."
     fi
@@ -566,16 +932,8 @@ main() {
     warn "systemd not running in this environment; skipped systemctl enable --now."
   fi
 
-  echo ""
-  log "Firehawk VPN Next installation completed!"
-  if [[ "${WITH_NGINX}" -eq 1 && "${HTTP_ONLY}" -eq 0 && -n "${DOMAIN}" ]]; then
-    log "Panel URL: https://${DOMAIN}/"
-  else
-    log "Panel URL: http://<SERVER-IP>:${PANEL_PORT}/"
-    if [[ "${HTTP_ONLY}" -eq 0 ]]; then
-      warn "TLS is not configured yet. Put a reverse proxy in front or install certs into ${CERT_DIR} (root:${SERVICE_USER} 0640)."
-    fi
-  fi
+  ok "Firehawk VPN ${RESOLVED_TAG} installation finished, it is running now..."
+  print_control_menu_box
   log "Manage with: sudo firehawk-vpn-cli {status|restart|logs|health|backup|restore|update|rollback|uninstall}"
   log "First-boot credentials (if auto-generated) are logged in: journalctl -u ${SERVICE_NAME}"
 }

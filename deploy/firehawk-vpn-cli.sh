@@ -18,9 +18,19 @@ BIN="${APP_DIR}/firehawk-vpn"
 ENV_FILE="${CONFIG_DIR}/firehawk-vpn.env"
 DB_FILE="${DATA_DIR}/firehawk.db"
 
-log()  { printf '[firehawk-vpn-cli] %s\n' "$*"; }
-warn() { printf '[firehawk-vpn-cli] WARN: %s\n' "$*" >&2; }
-die()  { printf '[firehawk-vpn-cli] ERROR: %s\n' "$*" >&2; exit 1; }
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  RED='\033[0;31m'
+  GREEN='\033[0;32m'
+  YELLOW='\033[0;33m'
+  CYAN='\033[0;36m'
+  NC='\033[0m'
+else
+  RED='' GREEN='' YELLOW='' CYAN='' NC=''
+fi
+
+log()  { printf '%b[firehawk-vpn-cli]%b %s\n' "${GREEN}" "${NC}" "$*"; }
+warn() { printf '%b[firehawk-vpn-cli] WARN:%b %s\n' "${YELLOW}" "${NC}" "$*" >&2; }
+die()  { printf '%b[firehawk-vpn-cli] ERROR:%b %s\n' "${RED}" "${NC}" "$*" >&2; exit 1; }
 
 require_root() {
   [[ "${EUID}" -eq 0 ]] || die "This command requires root privileges (run with sudo)."
@@ -353,15 +363,39 @@ cmd_uninstall() {
   fi
 }
 
+cmd_settings() {
+  require_root
+  printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  printf '%b     Firehawk VPN Current Settings%b\n' "${CYAN}" "${NC}"
+  printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  if [[ -x "${BIN}" ]]; then
+    sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' setting -show" || true
+  fi
+  if [[ -f "${CONFIG_DIR}/install-result.env" ]]; then
+    printf '\n%bSaved install info (%s/install-result.env):%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
+    grep -E '^FIREHAWK_(PORT|WEB_BASE_PATH|ACCESS_URL|SSL)=' "${CONFIG_DIR}/install-result.env" || true
+  fi
+}
+
 menu() {
-  cat <<'EOF'
-Firehawk VPN CLI
-  1) status    5) logs      9)  update
-  2) start     6) health    10) rollback
-  3) stop      7) backup    11) repair
-  4) restart   8) version   12) uninstall
-  0) exit
-EOF
+  printf '\n%b┌──────────────────────────────────────────────────────────┐%b\n' "${CYAN}" "${NC}"
+  printf '%b│  firehawk-vpn-cli control menu usages (subcommands):     │%b\n' "${CYAN}" "${NC}"
+  printf '%b│                                                          │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  1) status     - Current Status                          │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  2) start      - Start                                   │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  3) stop       - Stop                                    │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  4) restart    - Restart                                 │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  5) logs       - Check logs                              │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  6) health     - Health Check                            │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  7) backup     - Backup database/config                  │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  8) version    - Show version                            │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  9) update     - Update                                  │%b\n' "${CYAN}" "${NC}"
+  printf '%b│ 10) rollback   - Rollback last update                    │%b\n' "${CYAN}" "${NC}"
+  printf '%b│ 11) repair     - Repair permissions/unit                 │%b\n' "${CYAN}" "${NC}"
+  printf '%b│ 12) uninstall  - Uninstall                               │%b\n' "${CYAN}" "${NC}"
+  printf '%b│ 13) settings   - Current Settings                        │%b\n' "${CYAN}" "${NC}"
+  printf '%b│  0) exit                                                 │%b\n' "${CYAN}" "${NC}"
+  printf '%b└──────────────────────────────────────────────────────────┘%b\n' "${CYAN}" "${NC}"
   read -r -p "Select: " ch
   case "${ch}" in
     1) cmd_status ;;
@@ -376,6 +410,7 @@ EOF
     10) cmd_rollback ;;
     11) cmd_repair ;;
     12) cmd_uninstall ;;
+    13) cmd_settings ;;
     0) exit 0 ;;
     *) die "Invalid selection." ;;
   esac
@@ -386,6 +421,7 @@ case "${1:-menu}" in
   start)     cmd_start ;;
   stop)      cmd_stop ;;
   restart)   cmd_restart ;;
+  settings)  cmd_settings ;;
   logs)      shift; cmd_logs "$@" ;;
   health)    cmd_health ;;
   backup)    shift; cmd_backup "$@" ;;
@@ -397,7 +433,7 @@ case "${1:-menu}" in
   version)   cmd_version ;;
   menu)      menu ;;
   -h|--help|help)
-    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
+    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|settings|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
     ;;
   *) die "Unknown command: $1" ;;
 esac
