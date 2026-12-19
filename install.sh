@@ -286,10 +286,13 @@ ensure_keyring_and_env() {
     cat > "${tmp_k}" <<EOF
 {"active_id":"${key_id}","keys":{"${key_id}":"${key_b64}"}}
 EOF
-    chown root:"${SERVICE_USER}" "${tmp_k}"
-    chmod 0640 "${tmp_k}"
+    chown "${SERVICE_USER}:${SERVICE_USER}" "${tmp_k}"
+    chmod 0600 "${tmp_k}"
     mv -f "${tmp_k}" "${KEYRING_FILE}"
-    log "Generated node-token keyring at ${KEYRING_FILE} (mode 0640 root:${SERVICE_USER})."
+    log "Generated node-token keyring at ${KEYRING_FILE} (mode 0600 ${SERVICE_USER}:${SERVICE_USER})."
+  else
+    chown "${SERVICE_USER}:${SERVICE_USER}" "${KEYRING_FILE}"
+    chmod 0600 "${KEYRING_FILE}"
   fi
 
   if [[ ! -f "${ENV_FILE}" ]]; then

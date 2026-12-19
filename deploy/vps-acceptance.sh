@@ -61,7 +61,7 @@ ok "Service runs as non-root 'firehawk' without CAP_DAC_OVERRIDE (CapBnd=${CAP_B
 
 # 3. Verify NODE_TOKEN_ENCRYPTION=required and keyring permissions
 grep -q '^NODE_TOKEN_ENCRYPTION=required$' /etc/firehawk-vpn/firehawk-vpn.env || fail "NODE_TOKEN_ENCRYPTION not set to required"
-[[ "$(stat -c '%a %U:%G' /etc/firehawk-vpn/node_token_key.json)" == "640 root:firehawk" ]] || fail "Bad keyring ownership/mode"
+[[ "$(stat -c '%a %U:%G' /etc/firehawk-vpn/node_token_key.json)" == "600 firehawk:firehawk" ]] || fail "Bad keyring ownership/mode"
 ok "Keyring and NODE_TOKEN_ENCRYPTION=required verified"
 
 # 4. Idempotent reinstall (must preserve existing DB)

@@ -68,7 +68,7 @@ sudo firehawk-vpn-cli version
 | Binary | `/opt/firehawk-vpn/firehawk-vpn` (`root:root 0755`) |
 | Xray / geodata | `/opt/firehawk-vpn/bin/` (`firehawk:firehawk 0750`) |
 | Config & env | `/etc/firehawk-vpn/firehawk-vpn.env` (`root:firehawk 0640`) |
-| Node-token keyring | `/etc/firehawk-vpn/node_token_key.json` (`root:firehawk 0640`) |
+| Node-token keyring | `/etc/firehawk-vpn/node_token_key.json` (`firehawk:firehawk 0600`) |
 | TLS certificates | `/etc/firehawk-vpn/certs/` (`root:firehawk 0640`) |
 | Database | `/var/lib/firehawk-vpn/firehawk.db` (`firehawk:firehawk 0600`) |
 | Backups | `/var/lib/firehawk-vpn/backups/` (`0700`) |

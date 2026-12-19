@@ -24,7 +24,7 @@ sudo bash deploy/vps-acceptance.sh \
 `deploy/vps-acceptance.sh` automatically verifies:
 1. Fresh non-root installation (`firehawk:firehawk`, `/opt/firehawk-vpn`, `/etc/firehawk-vpn`, `/var/lib/firehawk-vpn`).
 2. `CapBnd` lacks `CAP_DAC_OVERRIDE`.
-3. `NODE_TOKEN_ENCRYPTION=required` and `/etc/firehawk-vpn/node_token_key.json` mode `640 root:firehawk`.
+3. `NODE_TOKEN_ENCRYPTION=required` and `/etc/firehawk-vpn/node_token_key.json` mode `600 firehawk:firehawk`.
 4. Idempotent reinstall preserves `firehawk.db` inode.
 5. `firehawk-vpn-cli health` and `firehawk-vpn-cli version`.
 6. Authenticated AEAD (`.fhaead`) backup creation and restore round-trip.

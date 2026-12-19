@@ -264,7 +264,7 @@ cmd_restore() {
     cp -a "${work}/etc-firehawk-vpn/." "${CONFIG_DIR}/"
     chown -R root:"${SERVICE_USER}" "${CONFIG_DIR}"
     chmod 0750 "${CONFIG_DIR}"
-    [[ -f "${CONFIG_DIR}/node_token_key.json" ]] && chmod 0640 "${CONFIG_DIR}/node_token_key.json" || true
+    [[ -f "${CONFIG_DIR}/node_token_key.json" ]] && chown "${SERVICE_USER}:${SERVICE_USER}" "${CONFIG_DIR}/node_token_key.json" && chmod 0600 "${CONFIG_DIR}/node_token_key.json" || true
     [[ -f "${CONFIG_DIR}/firehawk-vpn.env" ]] && chmod 0640 "${CONFIG_DIR}/firehawk-vpn.env" || true
     if [[ -d "${CONFIG_DIR}/certs" ]]; then
       chmod 0750 "${CONFIG_DIR}/certs"
@@ -313,7 +313,7 @@ cmd_repair() {
   [[ -f "${BIN}" ]] && chown root:root "${BIN}" && chmod 0755 "${BIN}" || true
   [[ -f "${DB_FILE}" ]] && chown "${SERVICE_USER}:${SERVICE_USER}" "${DB_FILE}" && chmod 0600 "${DB_FILE}" || true
   [[ -f "${ENV_FILE}" ]] && chown root:"${SERVICE_USER}" "${ENV_FILE}" && chmod 0640 "${ENV_FILE}" || true
-  [[ -f "${CONFIG_DIR}/node_token_key.json" ]] && chown root:"${SERVICE_USER}" "${CONFIG_DIR}/node_token_key.json" && chmod 0640 "${CONFIG_DIR}/node_token_key.json" || true
+  [[ -f "${CONFIG_DIR}/node_token_key.json" ]] && chown "${SERVICE_USER}:${SERVICE_USER}" "${CONFIG_DIR}/node_token_key.json" && chmod 0600 "${CONFIG_DIR}/node_token_key.json" || true
   systemctl daemon-reload
   systemctl restart "${SERVICE_NAME}"
   sleep 1
