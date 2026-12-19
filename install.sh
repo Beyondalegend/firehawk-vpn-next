@@ -284,7 +284,7 @@ ensure_keyring_and_env() {
     key_id="fh-$(date -u +%Y%m%d%H%M%S)"
     tmp_k="$(mktemp "${CONFIG_DIR}/.keyring.XXXXXX")"
     cat > "${tmp_k}" <<EOF
-{"active_id":"${key_id}","keys":{"${key_id}":"${key_b64}"}}
+{"active":"${key_id}","keys":{"${key_id}":"${key_b64}"}}
 EOF
     chown "${SERVICE_USER}:${SERVICE_USER}" "${tmp_k}"
     chmod 0600 "${tmp_k}"
@@ -555,7 +555,9 @@ main() {
   configure_firewall
 
   if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
-    systemctl enable --now "${SERVICE_NAME}"
+    systemctl reset-failed "${SERVICE_NAME}" 2>/dev/null || true
+    systemctl enable "${SERVICE_NAME}"
+    systemctl restart "${SERVICE_NAME}"
     sleep 1
     if [[ -x "${CLI_PATH}" ]]; then
       "${CLI_PATH}" health || die "Post-install health check failed; check 'journalctl -u ${SERVICE_NAME}'."
