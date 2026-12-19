@@ -3,6 +3,22 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  color: #111827;
+}
+
+.br-page.is-dark {
+  color: #f1f5f9;
+}
+
+.br-page.is-dark .br-hero,
+.br-page.is-dark .br-card,
+.br-page.is-dark .ant-typography,
+.br-page.is-dark .ant-tabs-tab {
+  color: #f1f5f9;
+}
+
+.br-page.is-dark .ant-typography.ant-typography-secondary {
+  color: #cbd5e1;
 }
 
 .br-hero {

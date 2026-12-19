@@ -3,6 +3,27 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
+  color: #111827;
+}
+
+.ot-page.is-dark {
+  color: #f1f5f9;
+}
+
+.ot-page.is-dark .ot-hero,
+.ot-page.is-dark .ot-card,
+.ot-page.is-dark .ot-field-label,
+.ot-page.is-dark .ant-typography {
+  color: #f1f5f9;
+}
+
+.ot-page.is-dark .ant-typography.ant-typography-secondary {
+  color: #cbd5e1;
+}
+
+.ot-page.is-dark .ot-field-label {
+  color: #e2e8f0;
+  opacity: 1;
 }
 
 .ot-hero {

@@ -292,7 +292,7 @@ func (a *OverTunController) deploy(c *gin.Context) {
 		return
 	}
 	defer func() { _ = conn.Close() }()
-	_ = conn.SetDeadline(time.Now().Add(150 * time.Second))
+	_ = conn.SetDeadline(time.Now().Add(270 * time.Second))
 
 	payload, _ := json.Marshal(map[string]any{
 		"action":       "deploy-frp",

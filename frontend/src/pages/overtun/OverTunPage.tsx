@@ -117,10 +117,21 @@ remotePort = ${p}`,
     )
     .join('\n\n');
 
+  const portsSpace = ports.join(' ');
   const iranScript = `#!/usr/bin/env bash
 # Firehawk Over-Tun — IRAN Bridge Server (frpc ${frpVer})
+# Updates OS, installs required packages, configures frpc, and opens active firewall rules.
 # Forwards ports: ${ports.join(', ')} <-> ${foreignHost}
 set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+if command -v apt-get >/dev/null 2>&1; then
+  apt-get update -qq
+  apt-get upgrade -y -qq -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
+  apt-get install -y -qq --no-install-recommends curl tar gzip ca-certificates iproute2 openssl
+elif command -v dnf >/dev/null 2>&1; then
+  dnf -y -q makecache || true
+  dnf -y -q install curl tar gzip ca-certificates iproute openssl
+fi
 mkdir -p /opt/firehawk-frp && cd /opt/firehawk-frp
 ARCH=$(uname -m); [[ "$ARCH" == "aarch64" ]] && A="arm64" || A="amd64"
 curl -fsSL "https://github.com/fatedier/frp/releases/download/v${frpVer}/frp_${frpVer}_linux_\${A}.tar.gz" | tar -xz --strip-components=1
@@ -133,10 +144,23 @@ transport.tcpMux = true
 
 ${proxyBlocks}
 EOF
+chmod 600 /opt/firehawk-frp/frpc.toml
+if command -v ufw >/dev/null 2>&1 && ufw status | grep -qi "active"; then
+  for p in ${portsSpace}; do
+    ufw allow "$p"/tcp comment "Firehawk Over-Tun" >/dev/null 2>&1 || true
+    ufw allow "$p"/udp comment "Firehawk Over-Tun" >/dev/null 2>&1 || true
+  done
+elif command -v firewall-cmd >/dev/null 2>&1 && systemctl is-active --quiet firewalld; then
+  for p in ${portsSpace}; do
+    firewall-cmd --permanent --add-port="$p"/tcp >/dev/null 2>&1 || true
+    firewall-cmd --permanent --add-port="$p"/udp >/dev/null 2>&1 || true
+  done
+  firewall-cmd --reload >/dev/null 2>&1 || true
+fi
 cat > /etc/systemd/system/firehawk-tun-frpc.service <<'EOF'
 [Unit]
 Description=Firehawk Over-Tun FRPC (Iran Bridge)
-After=network.target
+After=network-online.target
 [Service]
 ExecStart=/opt/firehawk-frp/frpc -c /opt/firehawk-frp/frpc.toml
 Restart=always
