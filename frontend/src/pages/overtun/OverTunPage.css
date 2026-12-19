@@ -1,0 +1,121 @@
+.ot-page {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.ot-hero {
+  border-radius: 16px;
+  padding: 22px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(11, 18, 28, 0.96) 55%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.ot-page:not(.is-dark) .ot-hero {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), #f0fdf4 65%);
+}
+
+.ot-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ot-badge-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+  color: #06281e;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.4);
+  flex-shrink: 0;
+}
+
+.ot-wizard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.ot-card {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(18, 24, 34, 0.92);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ot-page:not(.is-dark) .ot-card {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+.ot-gen-btn {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+  border-color: #34d399 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.35);
+}
+
+.ot-gen-btn:hover {
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.55);
+}
+
+.ot-script-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.ot-script-card {
+  border-radius: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.32);
+  background: rgba(10, 15, 23, 0.96);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ot-script-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(16, 185, 129, 0.08);
+  color: #e2e8f0;
+}
+
+.ot-script-pre {
+  margin: 0;
+  padding: 14px;
+  color: #a7f3d0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: auto;
+  max-height: 280px;
+  white-space: pre;
+}
+
+.ot-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  opacity: 0.86;
+}

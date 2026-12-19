@@ -22,11 +22,14 @@ import {
   PushpinFilled,
   PushpinOutlined,
   ReadOutlined,
+  SafetyCertificateOutlined,
   SafetyOutlined,
   SearchOutlined,
   SettingOutlined,
   SunOutlined,
+  SwapOutlined,
   TelegramFilled,
+  ThunderboltOutlined,
   WechatOutlined,
 } from '@ant-design/icons';
 
@@ -46,6 +49,35 @@ const SHORTCUT_MODIFIER = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent) ? 'âŒ
 const TELEGRAM_URL = 'https://t.me/Firehawkvpn';
 const LOGOUT_KEY = '__logout__';
 const RAIL_WIDTH = 72;
+
+const QUICK_ACTION_PATHS = new Set(['/over-tun', '/branding', '/smart-direct']);
+
+const QUICK_ACTIONS = [
+  {
+    path: '/over-tun',
+    variant: 'emerald',
+    badge: 'v2.1',
+    icon: SwapOutlined,
+    labelKey: 'menu.overTun',
+    fallback: 'Over-Tun',
+  },
+  {
+    path: '/branding',
+    variant: 'sky',
+    badge: 'SSL',
+    icon: SafetyCertificateOutlined,
+    labelKey: 'menu.branding',
+    fallback: 'Domains & SSL',
+  },
+  {
+    path: '/smart-direct',
+    variant: 'amber',
+    badge: 'Direct',
+    icon: ThunderboltOutlined,
+    labelKey: 'menu.smartDirect',
+    fallback: 'Smart Direct',
+  },
+] as const;
 const SIDER_WIDTH = 220;
 const SIDEBAR_PINNED_KEY = 'sidebar-pinned';
 
@@ -220,7 +252,10 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
     [t],
   );
 
-  const navItems = useMemo(() => tabs.filter((tab) => tab.key !== LOGOUT_KEY), [tabs]);
+  const navItems = useMemo(
+    () => tabs.filter((tab) => tab.key !== LOGOUT_KEY && !QUICK_ACTION_PATHS.has(tab.key)),
+    [tabs],
+  );
   const utilItems = useMemo(() => tabs.filter((tab) => tab.key === LOGOUT_KEY), [tabs]);
 
   const settingsChildren = useMemo<NonNullable<MenuProps['items']>>(() => {
@@ -468,6 +503,40 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
           items={toMenuItems(navItems)}
           onClick={onMenuClick}
         />
+        <div className={`fh-quick-dock ${railCollapsed ? 'is-collapsed' : ''}`}>
+          {QUICK_ACTIONS.map((action) => {
+            const Icon = action.icon;
+            const active = pathname === action.path;
+            const label = t(action.labelKey) || action.fallback;
+            return (
+              <Tooltip
+                key={action.path}
+                placement={isRtl ? 'left' : 'right'}
+                title={railCollapsed ? `${label} (${action.badge})` : undefined}
+              >
+                <button
+                  type="button"
+                  aria-label={label}
+                  className={`fh-quick-btn is-${action.variant}${active ? ' is-active' : ''}`}
+                  onClick={() => {
+                    navigate(action.path);
+                    setHovered(false);
+                  }}
+                >
+                  <span className="fh-quick-icon">
+                    <Icon aria-hidden />
+                  </span>
+                  {!railCollapsed && (
+                    <>
+                      <span className="fh-quick-label">{label}</span>
+                      <span className="fh-quick-badge">{action.badge}</span>
+                    </>
+                  )}
+                </button>
+              </Tooltip>
+            );
+          })}
+        </div>
         <Menu
           theme={currentTheme}
           mode="inline"
@@ -558,6 +627,31 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
             setDrawerOpen(false);
           }}
         />
+        <div className="fh-quick-dock">
+          {QUICK_ACTIONS.map((action) => {
+            const Icon = action.icon;
+            const active = pathname === action.path;
+            const label = t(action.labelKey) || action.fallback;
+            return (
+              <button
+                key={action.path}
+                type="button"
+                aria-label={label}
+                className={`fh-quick-btn is-${action.variant}${active ? ' is-active' : ''}`}
+                onClick={() => {
+                  navigate(action.path);
+                  setDrawerOpen(false);
+                }}
+              >
+                <span className="fh-quick-icon">
+                  <Icon aria-hidden />
+                </span>
+                <span className="fh-quick-label">{label}</span>
+                <span className="fh-quick-badge">{action.badge}</span>
+              </button>
+            );
+          })}
+        </div>
         <Menu
           theme={currentTheme}
           mode="inline"

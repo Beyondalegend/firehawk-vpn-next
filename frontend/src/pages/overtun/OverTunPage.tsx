@@ -2,12 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Button,
-  Form,
   Input,
   InputNumber,
-  Modal,
   Popconfirm,
-  Select,
+  Segmented,
   Space,
   Spin,
   Table,
@@ -16,34 +14,182 @@ import {
   message,
 } from 'antd';
 import {
+  CheckCircleOutlined,
+  CopyOutlined,
   DeleteOutlined,
-  PlusOutlined,
+  KeyOutlined,
+  LockOutlined,
   RadarChartOutlined,
+  RocketOutlined,
   StopOutlined,
   SwapOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 
 import { useTheme } from '@/hooks/useTheme';
 import { overTunApi, type OverTunOverview, type TunnelLink } from '@/api/overtun';
+import './OverTunPage.css';
+
+interface GeneratedBundle {
+  token: string;
+  mode: 'frp' | 'ssh';
+  bridgeHost: string;
+  foreignHost: string;
+  sshPort: number;
+  sshUser: string;
+  tunnelPort: number;
+  ports: number[];
+  foreignScript: string;
+  iranScript: string;
+  sshOneLiner: string;
+}
+
+function randomToken(bytesLen = 16): string {
+  const arr = new Uint8Array(bytesLen);
+  crypto.getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function parsePorts(raw: string): number[] {
+  const out = new Set<number>();
+  raw
+    .split(/[\s,;]+/)
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n >= 1 && n <= 65535)
+    .forEach((n) => out.add(n));
+  return out.size > 0 ? Array.from(out) : [443, 8443];
+}
+
+function buildScripts(input: {
+  mode: 'frp' | 'ssh';
+  bridgeHost: string;
+  foreignHost: string;
+  sshPort: number;
+  sshUser: string;
+  tunnelPort: number;
+  ports: number[];
+  token: string;
+}): GeneratedBundle {
+  const { mode, bridgeHost, foreignHost, sshPort, sshUser, tunnelPort, ports, token } = input;
+  const frpVer = '0.63.0';
+
+  const foreignScript = `#!/usr/bin/env bash
+# Firehawk Over-Tun — FOREIGN Server (frps ${frpVer})
+set -euo pipefail
+mkdir -p /opt/firehawk-frp && cd /opt/firehawk-frp
+ARCH=$(uname -m); [[ "$ARCH" == "aarch64" ]] && A="arm64" || A="amd64"
+curl -fsSL "https://github.com/fatedier/frp/releases/download/v${frpVer}/frp_${frpVer}_linux_\${A}.tar.gz" | tar -xz --strip-components=1
+cat > /opt/firehawk-frp/frps.toml <<'EOF'
+bindPort = ${tunnelPort}
+auth.method = "token"
+auth.token = "${token}"
+transport.tcpMux = true
+EOF
+cat > /etc/systemd/system/firehawk-tun-frps.service <<'EOF'
+[Unit]
+Description=Firehawk Over-Tun FRPS (Foreign)
+After=network.target
+[Service]
+ExecStart=/opt/firehawk-frp/frps -c /opt/firehawk-frp/frps.toml
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now firehawk-tun-frps
+echo "✓ Foreign FRPS listening on port ${tunnelPort}"`;
+
+  const proxyBlocks = ports
+    .map(
+      (p) => `[[proxies]]
+name = "fh-tcp-${p}"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = ${p}
+remotePort = ${p}
+
+[[proxies]]
+name = "fh-udp-${p}"
+type = "udp"
+localIP = "127.0.0.1"
+localPort = ${p}
+remotePort = ${p}`,
+    )
+    .join('\n\n');
+
+  const iranScript = `#!/usr/bin/env bash
+# Firehawk Over-Tun — IRAN Bridge Server (frpc ${frpVer})
+# Forwards ports: ${ports.join(', ')} <-> ${foreignHost}
+set -euo pipefail
+mkdir -p /opt/firehawk-frp && cd /opt/firehawk-frp
+ARCH=$(uname -m); [[ "$ARCH" == "aarch64" ]] && A="arm64" || A="amd64"
+curl -fsSL "https://github.com/fatedier/frp/releases/download/v${frpVer}/frp_${frpVer}_linux_\${A}.tar.gz" | tar -xz --strip-components=1
+cat > /opt/firehawk-frp/frpc.toml <<'EOF'
+serverAddr = "${foreignHost}"
+serverPort = ${tunnelPort}
+auth.method = "token"
+auth.token = "${token}"
+transport.tcpMux = true
+
+${proxyBlocks}
+EOF
+cat > /etc/systemd/system/firehawk-tun-frpc.service <<'EOF'
+[Unit]
+Description=Firehawk Over-Tun FRPC (Iran Bridge)
+After=network.target
+[Service]
+ExecStart=/opt/firehawk-frp/frpc -c /opt/firehawk-frp/frpc.toml
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload && systemctl enable --now firehawk-tun-frpc
+echo "✓ Iran Bridge FRPC connected to ${foreignHost}:${tunnelPort}"`;
+
+  const forwardFlags = ports.map((p) => `-L 0.0.0.0:${p}:127.0.0.1:${p}`).join(' ');
+  const sshOneLiner = `ssh -p ${sshPort} -N -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes ${forwardFlags} ${sshUser}@${bridgeHost}`;
+
+  return {
+    token,
+    mode,
+    bridgeHost,
+    foreignHost,
+    sshPort,
+    sshUser,
+    tunnelPort,
+    ports,
+    foreignScript,
+    iranScript,
+    sshOneLiner,
+  };
+}
 
 export default function OverTunPage() {
   const { isDark } = useTheme();
   const [messageApi, contextHolder] = message.useMessage();
   const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
   const [overview, setOverview] = useState<OverTunOverview | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [output, setOutput] = useState('');
-  const [form] = Form.useForm<Partial<TunnelLink>>();
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  // Simple 1-step wizard inputs (password is NEVER persisted).
+  const [profileName, setProfileName] = useState('Iran-Bridge-1');
+  const [mode, setMode] = useState<'frp' | 'ssh'>('frp');
+  const [bridgeHost, setBridgeHost] = useState('');
+  const [foreignHost, setForeignHost] = useState('');
+  const [sshPort, setSshPort] = useState<number>(22);
+  const [sshUser, setSshUser] = useState('root');
+  const [sshPass, setSshPass] = useState('');
+  const [tunnelPort, setTunnelPort] = useState<number>(7000);
+  const [forwardPorts, setForwardPorts] = useState('443,8443,2053');
+  const [bundle, setBundle] = useState<GeneratedBundle | null>(null);
+
+  const reloadList = useCallback(async () => {
     try {
       setOverview(await overTunApi.list());
     } catch (err) {
       messageApi.error(err instanceof Error ? err.message : 'Failed to load Over-Tun');
-    } finally {
-      setLoading(false);
     }
   }, [messageApi]);
 
@@ -67,19 +213,56 @@ export default function OverTunPage() {
     };
   }, [messageApi]);
 
-  const handleSave = async () => {
-    const vals = await form.validateFields();
-    setSaving(true);
+  const copyText = async (text: string, label: string) => {
     try {
-      await overTunApi.upsert({ ...vals, enabled: true });
-      messageApi.success('Tunnel profile saved.');
-      setModalOpen(false);
-      form.resetFields();
-      void load();
+      await navigator.clipboard.writeText(text);
+      messageApi.success(`${label} copied`);
+    } catch {
+      messageApi.error(`Unable to copy ${label}`);
+    }
+  };
+
+  const handleGenerate = async () => {
+    const iran = bridgeHost.trim();
+    const foreign = foreignHost.trim() || window.location.hostname || 'FOREIGN_SERVER_IP';
+    if (!iran) {
+      messageApi.warning('Please enter the Iran / Bridge server IP or domain.');
+      return;
+    }
+    const ports = parsePorts(forwardPorts);
+    const token = randomToken(16);
+    setGenerating(true);
+    try {
+      const next = buildScripts({
+        mode,
+        bridgeHost: iran,
+        foreignHost: foreign,
+        sshPort: sshPort || 22,
+        sshUser: sshUser.trim() || 'root',
+        tunnelPort: tunnelPort || 7000,
+        ports,
+        token,
+      });
+      setBundle(next);
+
+      // Save profile metadata ONLY — SSH password is never sent or stored.
+      await overTunApi.upsert({
+        name: profileName.trim() || `Tunnel-${iran}`,
+        mode,
+        bridgeHost: iran,
+        foreignHost: foreign,
+        sshPort: sshPort || 22,
+        tunnelPort: tunnelPort || 7000,
+        forwardPorts: ports.join(','),
+        enabled: true,
+      });
+      setSshPass('');
+      void reloadList();
+      messageApi.success('Ready-to-copy tunnel configs generated!');
     } catch (err) {
-      messageApi.error(err instanceof Error ? err.message : 'Failed to save tunnel');
+      messageApi.error(err instanceof Error ? err.message : 'Failed to save tunnel profile');
     } finally {
-      setSaving(false);
+      setGenerating(false);
     }
   };
 
@@ -107,7 +290,7 @@ export default function OverTunPage() {
       title: 'Mode',
       dataIndex: 'mode',
       key: 'mode',
-      render: (m: string) => <Tag color={m === 'frp' ? 'orange' : 'cyan'}>{m.toUpperCase()}</Tag>,
+      render: (m: string) => <Tag color={m === 'frp' ? 'green' : 'cyan'}>{m.toUpperCase()}</Tag>,
     },
     {
       title: 'Bridge ↔ Foreign',
@@ -119,21 +302,15 @@ export default function OverTunPage() {
       ),
     },
     {
-      title: 'Tunnel Port',
-      dataIndex: 'tunnelPort',
-      key: 'tunnelPort',
+      title: 'SSH / Tunnel',
+      key: 'ports',
+      render: (_: unknown, row: TunnelLink) => `${row.sshPort} / ${row.tunnelPort}`,
     },
     {
       title: 'Forwarded Ports',
       dataIndex: 'forwardPorts',
       key: 'forwardPorts',
       render: (p: string) => p || '—',
-    },
-    {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
-      render: (s: string) => <Tag color="blue">{s || 'configured'}</Tag>,
     },
     {
       title: 'Actions',
@@ -152,7 +329,7 @@ export default function OverTunPage() {
             onConfirm={async () => {
               await overTunApi.remove(row.id);
               messageApi.success('Removed');
-              void load();
+              void reloadList();
             }}
           >
             <Button
@@ -168,45 +345,27 @@ export default function OverTunPage() {
   ];
 
   return (
-    <div
-      style={{
-        padding: 20,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 16,
-      }}
-      className={isDark ? 'is-dark' : ''}
-    >
+    <div className={`ot-page ${isDark ? 'is-dark' : ''}`}>
       {contextHolder}
 
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 12,
-          padding: 20,
-          borderRadius: 16,
-          border: '1px solid rgba(255,107,0,0.3)',
-          background: isDark
-            ? 'linear-gradient(135deg, rgba(255,107,0,0.12), rgba(18,21,28,0.94) 55%)'
-            : 'linear-gradient(135deg, rgba(255,107,0,0.1), #fffaf5 65%)',
-        }}
-      >
-        <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            <SwapOutlined aria-hidden style={{ color: '#ff6b00', marginInlineEnd: 8 }} />
-            Over-Tun Control Plane
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            Manage bridge ↔ foreign tunnel profiles (FRP / SSH) with strict non-root helper
-            isolation.
-          </Typography.Text>
+      <section className="ot-hero">
+        <div className="ot-hero-title-row">
+          <div className="ot-badge-icon">
+            <SwapOutlined aria-hidden />
+          </div>
+          <div>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              Over-Tun Tunnel Studio <Tag color="green">v2.1</Tag>
+            </Typography.Title>
+            <Typography.Text type="secondary">
+              Enter your bridge server IP, SSH port, username &amp; password to generate ready
+              copy-paste tunnel configs (FRP or SSH).
+            </Typography.Text>
+          </div>
         </div>
         <Space wrap>
           <Tag color={overview?.helperAvailable ? 'green' : 'gold'}>
-            Helper: {overview?.helperAvailable ? 'Connected' : 'Not Installed'}
+            Live Helper: {overview?.helperAvailable ? 'Connected' : 'Copy-Paste Mode'}
           </Tag>
           <Button
             icon={<RadarChartOutlined aria-hidden />}
@@ -217,107 +376,212 @@ export default function OverTunPage() {
           <Button icon={<RadarChartOutlined aria-hidden />} onClick={() => void runAction('probe')}>
             Probe Ports
           </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined aria-hidden />}
-            onClick={() => {
-              form.setFieldsValue({ mode: 'frp', sshPort: 22, tunnelPort: 7000 });
-              setModalOpen(true);
-            }}
-          >
-            Add Tunnel
-          </Button>
         </Space>
-      </div>
+      </section>
 
-      {!overview?.helperAvailable && (
-        <Alert
-          type="info"
-          showIcon
-          title="Over-Tun helper daemon is not running yet"
-          description={`Profiles are saved safely inside Firehawk's database. To run live systemctl/port probes from the UI without granting root to the web panel, enable firehawk-tun-helper.service (${overview?.socketPath || '/run/firehawk-vpn/tun-helper.sock'}).`}
-        />
-      )}
-
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 48 }}>
-          <Spin size="large" />
-        </div>
-      ) : (
-        <Table<TunnelLink>
-          rowKey="id"
-          dataSource={overview?.links || []}
-          columns={columns}
-          pagination={false}
-        />
-      )}
-
-      <div>
-        <Typography.Text strong>Helper Output</Typography.Text>
-        <pre
-          style={{
-            marginTop: 6,
-            padding: 12,
-            borderRadius: 10,
-            background: '#0d1016',
-            color: '#c9d1d9',
-            border: '1px solid rgba(255,255,255,0.12)',
-            minHeight: 80,
-            maxHeight: 260,
-            overflow: 'auto',
-            fontSize: 12,
-          }}
+      <section className="ot-card">
+        <div
+          style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}
         >
-          {output || 'Ready.'}
-        </pre>
-      </div>
+          <Typography.Title level={5} style={{ margin: 0 }}>
+            <RocketOutlined aria-hidden style={{ color: '#10b981', marginInlineEnd: 8 }} />
+            One-Click Tunnel Config Generator
+          </Typography.Title>
+          <Segmented
+            value={mode}
+            onChange={(v) => setMode(v as 'frp' | 'ssh')}
+            options={[
+              { label: 'FRP (Recommended)', value: 'frp' },
+              { label: 'SSH Tunnel', value: 'ssh' },
+            ]}
+          />
+        </div>
 
-      <Modal
-        open={modalOpen}
-        onCancel={() => setModalOpen(false)}
-        onOk={() => void handleSave()}
-        confirmLoading={saving}
-        title="Add Over-Tun Profile"
-      >
-        <Form form={form} layout="vertical">
-          <Form.Item name="name" label="Profile Name" rules={[{ required: true }]}>
-            <Input placeholder="Iran-DE-FRP" />
-          </Form.Item>
-          <Form.Item name="mode" label="Tunnel Mode" rules={[{ required: true }]}>
-            <Select
-              options={[
-                { value: 'frp', label: 'FRP (Recommended)' },
-                { value: 'ssh', label: 'SSH Tunnel' },
-              ]}
+        <div className="ot-wizard-grid">
+          <div>
+            <span className="ot-field-label">Iran / Bridge Server IP *</span>
+            <Input
+              aria-label="Iran bridge server IP"
+              value={bridgeHost}
+              onChange={(e) => setBridgeHost(e.target.value)}
+              placeholder="185.19.33.48"
             />
-          </Form.Item>
-          <Form.Item
-            name="bridgeHost"
-            label="Bridge Server IP / Domain"
-            rules={[{ required: true }]}
+          </div>
+          <div>
+            <span className="ot-field-label">SSH Port</span>
+            <InputNumber
+              aria-label="SSH port"
+              min={1}
+              max={65535}
+              value={sshPort}
+              onChange={(v) => setSshPort(Number(v) || 22)}
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Username</span>
+            <Input
+              aria-label="SSH username"
+              prefix={<UserOutlined aria-hidden />}
+              value={sshUser}
+              onChange={(e) => setSshUser(e.target.value)}
+              placeholder="root"
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Password (never saved)</span>
+            <Input.Password
+              aria-label="SSH password"
+              prefix={<LockOutlined aria-hidden />}
+              value={sshPass}
+              onChange={(e) => setSshPass(e.target.value)}
+              placeholder="Temporary only"
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Foreign Server IP (auto)</span>
+            <Input
+              aria-label="Foreign server IP"
+              value={foreignHost}
+              onChange={(e) => setForeignHost(e.target.value)}
+              placeholder={window.location.hostname || '194.29.79.12'}
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Forwarded Ports</span>
+            <Input
+              aria-label="Forwarded ports"
+              value={forwardPorts}
+              onChange={(e) => setForwardPorts(e.target.value)}
+              placeholder="443,8443,2053"
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Tunnel Bind Port</span>
+            <InputNumber
+              aria-label="Tunnel bind port"
+              min={1}
+              max={65535}
+              value={tunnelPort}
+              onChange={(v) => setTunnelPort(Number(v) || 7000)}
+              style={{ width: '100%' }}
+            />
+          </div>
+          <div>
+            <span className="ot-field-label">Profile Name</span>
+            <Input
+              aria-label="Tunnel profile name"
+              value={profileName}
+              onChange={(e) => setProfileName(e.target.value)}
+              placeholder="Iran-Bridge-1"
+            />
+          </div>
+        </div>
+
+        <Alert
+          type="success"
+          showIcon
+          title="Security guarantee"
+          description="Your SSH password is cleared immediately after generation and is never stored in Firehawk's database or sent to the backend."
+        />
+
+        <div>
+          <Button
+            size="large"
+            className="ot-gen-btn"
+            icon={<KeyOutlined aria-hidden />}
+            loading={generating}
+            onClick={() => void handleGenerate()}
           >
-            <Input placeholder="185.19.33.48" />
-          </Form.Item>
-          <Form.Item
-            name="foreignHost"
-            label="Foreign Server IP / Domain"
-            rules={[{ required: true }]}
-          >
-            <Input placeholder="194.29.79.12" />
-          </Form.Item>
-          <Space style={{ width: '100%' }}>
-            <Form.Item name="sshPort" label="SSH Port">
-              <InputNumber min={1} max={65535} />
-            </Form.Item>
-            <Form.Item name="tunnelPort" label="Tunnel Port">
-              <InputNumber min={1} max={65535} />
-            </Form.Item>
-          </Space>
-          <Form.Item name="forwardPorts" label="Forwarded Ports (comma-separated)">
-            <Input placeholder="443,8443,2053" />
-          </Form.Item>
-        </Form>
-      </Modal>
+            Generate Ready-to-Copy Tunnel Config
+          </Button>
+        </div>
+      </section>
+
+      {bundle && (
+        <section className="ot-script-grid">
+          <div className="ot-script-card">
+            <div className="ot-script-head">
+              <span>
+                <CheckCircleOutlined aria-hidden style={{ color: '#34d399', marginInlineEnd: 6 }} />
+                1. Foreign Server Script (FRPS)
+              </span>
+              <Button
+                size="small"
+                type="primary"
+                icon={<CopyOutlined aria-hidden />}
+                onClick={() => void copyText(bundle.foreignScript, 'Foreign script')}
+              >
+                Copy
+              </Button>
+            </div>
+            <pre className="ot-script-pre">{bundle.foreignScript}</pre>
+          </div>
+
+          <div className="ot-script-card">
+            <div className="ot-script-head">
+              <span>
+                <CheckCircleOutlined aria-hidden style={{ color: '#34d399', marginInlineEnd: 6 }} />
+                2. Iran Bridge Script (FRPC)
+              </span>
+              <Button
+                size="small"
+                type="primary"
+                icon={<CopyOutlined aria-hidden />}
+                onClick={() => void copyText(bundle.iranScript, 'Iran script')}
+              >
+                Copy
+              </Button>
+            </div>
+            <pre className="ot-script-pre">{bundle.iranScript}</pre>
+          </div>
+
+          <div className="ot-script-card" style={{ gridColumn: '1 / -1' }}>
+            <div className="ot-script-head">
+              <span>
+                <SwapOutlined aria-hidden style={{ color: '#38bdf8', marginInlineEnd: 6 }} />
+                3. Alternative One-Line SSH Tunnel ({bundle.sshUser}@{bundle.bridgeHost}:
+                {bundle.sshPort})
+              </span>
+              <Button
+                size="small"
+                icon={<CopyOutlined aria-hidden />}
+                onClick={() => void copyText(bundle.sshOneLiner, 'SSH command')}
+              >
+                Copy SSH Command
+              </Button>
+            </div>
+            <pre className="ot-script-pre">{bundle.sshOneLiner}</pre>
+          </div>
+        </section>
+      )}
+
+      <section className="ot-card">
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          Saved Tunnel Profiles
+        </Typography.Title>
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: 32 }}>
+            <Spin size="large" />
+          </div>
+        ) : (
+          <Table<TunnelLink>
+            rowKey="id"
+            dataSource={overview?.links || []}
+            columns={columns}
+            pagination={false}
+          />
+        )}
+      </section>
+
+      {output && (
+        <section className="ot-card">
+          <Typography.Text strong>Helper Output</Typography.Text>
+          <pre className="ot-script-pre" style={{ borderRadius: 10 }}>
+            {output}
+          </pre>
+        </section>
+      )}
     </div>
   );
 }

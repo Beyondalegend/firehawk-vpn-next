@@ -259,6 +259,149 @@
   min-height: 0;
 }
 
+.fh-quick-dock {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fh-quick-dock.is-collapsed {
+  padding: 8px;
+  align-items: center;
+}
+
+.fh-quick-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f8fafc;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.fh-quick-dock.is-collapsed .fh-quick-btn {
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+
+.fh-quick-btn:hover {
+  transform: translateY(-1px);
+}
+
+.fh-quick-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.fh-quick-label {
+  flex: 1 1 auto;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fh-quick-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.fh-quick-btn.is-emerald {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(6, 78, 59, 0.55));
+  border: 1px solid rgba(16, 185, 129, 0.65);
+  color: #d1fae5;
+}
+
+.fh-quick-btn.is-emerald.is-active,
+.fh-quick-btn.is-emerald:hover {
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
+  border-color: #34d399;
+}
+
+.fh-quick-btn.is-emerald .fh-quick-badge {
+  background: rgba(16, 185, 129, 0.3);
+  color: #6ee7b7;
+}
+
+.fh-quick-btn.is-sky {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(12, 74, 110, 0.55));
+  border: 1px solid rgba(14, 165, 233, 0.65);
+  color: #e0f2fe;
+}
+
+.fh-quick-btn.is-sky.is-active,
+.fh-quick-btn.is-sky:hover {
+  box-shadow: 0 0 14px rgba(14, 165, 233, 0.45);
+  border-color: #38bdf8;
+}
+
+.fh-quick-btn.is-sky .fh-quick-badge {
+  background: rgba(14, 165, 233, 0.3);
+  color: #7dd3fc;
+}
+
+.fh-quick-btn.is-amber {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(146, 64, 14, 0.52));
+  border: 1px solid rgba(251, 191, 36, 0.72);
+  color: #fef3c7;
+}
+
+.fh-quick-btn.is-amber.is-active,
+.fh-quick-btn.is-amber:hover {
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.5);
+  border-color: #fcd34d;
+}
+
+.fh-quick-btn.is-amber .fh-quick-badge {
+  background: rgba(245, 158, 11, 0.32);
+  color: #fde68a;
+}
+
+.light .fh-quick-dock {
+  border-top-color: rgba(0, 0, 0, 0.08);
+}
+
+.light .fh-quick-btn.is-emerald {
+  background: linear-gradient(135deg, #10b981, #047857);
+  color: #ffffff;
+}
+
+.light .fh-quick-btn.is-sky {
+  background: linear-gradient(135deg, #0ea5e9, #0369a1);
+  color: #ffffff;
+}
+
+.light .fh-quick-btn.is-amber {
+  background: linear-gradient(135deg, #ff6b00, #d97706);
+  color: #ffffff;
+}
+
+.light .fh-quick-btn .fh-quick-badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
 .sider-utility {
   flex: 0 0 auto;
   border-top: 1px solid var(--ant-color-border-secondary);
