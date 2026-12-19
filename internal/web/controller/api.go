@@ -291,7 +291,7 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	NewBrandingController(api.Group("/admin/branding"))
 
 	// Over-Tun control plane + scoped helper dispatch (Super Admin + CSRF)
-	NewOverTunController(api.Group("/admin/overtun"))
+	NewOverTunController(api.Group("/admin/overtun")) //nolint:misspell
 
 	// Extra routes
 	api.POST("/backuptotgbot", a.BackuptoTgbot)

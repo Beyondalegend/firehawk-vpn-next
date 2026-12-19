@@ -31,7 +31,7 @@ COPY --from=frontend /src/internal/web/dist ./internal/web/dist
 ENV CGO_ENABLED=1
 ENV CGO_CFLAGS="-D_LARGEFILE64_SOURCE"
 RUN go build -trimpath -ldflags "-w -s -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${BUILD_COMMIT} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=${BUILD_DATE}" -o build/firehawk-vpn .
-RUN ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
+RUN sh ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
 
 # ========================================================
 # Stage: Final Image (Firehawk VPN Next — non-root)

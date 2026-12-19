@@ -71,7 +71,7 @@ func ValidateSNI(raw string) (string, error) {
 		}
 		for i := 0; i < len(label); i++ {
 			ch := label[i]
-			if !((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == '-') {
+			if (ch < 'a' || ch > 'z') && (ch < '0' || ch > '9') && ch != '-' {
 				return "", fmt.Errorf("invalid character in SNI hostname: %s", host)
 			}
 		}
@@ -272,7 +272,7 @@ func SuggestFreePort(usedPorts map[int]bool) int {
 		if usedPorts[p] {
 			continue
 		}
-		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", p))
+		ln, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", fmt.Sprintf(":%d", p))
 		if err == nil {
 			_ = ln.Close()
 			return p

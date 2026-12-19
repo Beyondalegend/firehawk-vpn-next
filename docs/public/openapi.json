@@ -8124,6 +8124,22 @@
     {
       "name": "WebSocket",
       "description": "Real-time status updates via WebSocket. Connect once at <code>ws://<panel>/ws</code> to receive a stream of JSON messages without polling. Requires an authenticated session cookie (Bearer token auth is not supported). Each message has a <code>type</code> field that identifies the payload shape."
+    },
+    {
+      "name": "Resellers (Admin)",
+      "description": "Super Admin reseller management endpoints under /panel/api/admin/resellers. Requires an authenticated admin session or admin-scoped Bearer token."
+    },
+    {
+      "name": "Smart Direct Connection",
+      "description": "Native SNI scanner and one-click inbound + client + share link provisioning (Super Admin session + CSRF)."
+    },
+    {
+      "name": "Domains, SSL & Shop Branding",
+      "description": "Manage panel/subscription domains, shop logo & accent color for the live subscription page, and scoped SSL helper issuance."
+    },
+    {
+      "name": "Over-Tun Control Plane",
+      "description": "Manage Iran <-> Foreign tunnel profiles and dispatch fixed verbs to the scoped privileged Over-Tun helper."
     }
   ],
   "paths": {
@@ -24955,6 +24971,852 @@
             }
           }
         ]
+      }
+    },
+    "/panel/api/admin/resellers": {
+      "get": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "List all reseller accounts with quota, balance, and client summary statistics.",
+        "operationId": "get_panel_api_admin_resellers",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Create a new reseller account with limits, pricing policy, and allowed inbounds.",
+        "operationId": "post_panel_api_admin_resellers",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}": {
+      "get": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Get a single reseller account by ID.",
+        "operationId": "get_panel_api_admin_resellers_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Update reseller limits, pricing, expiry, or allowed inbounds.",
+        "operationId": "patch_panel_api_admin_resellers_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/suspend": {
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Suspend a reseller account and revoke active reseller sessions.",
+        "operationId": "post_panel_api_admin_resellers_id_suspend",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/restore": {
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Restore a suspended reseller account.",
+        "operationId": "post_panel_api_admin_resellers_id_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/reset-password": {
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Reset a reseller password and invalidate active reseller sessions.",
+        "operationId": "post_panel_api_admin_resellers_id_reset_password",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/balance": {
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Apply an audited balance/credit adjustment to a reseller ledger.",
+        "operationId": "post_panel_api_admin_resellers_id_balance",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/ledger": {
+      "get": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "List immutable financial ledger entries for a reseller.",
+        "operationId": "get_panel_api_admin_resellers_id_ledger",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/audit": {
+      "get": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "List sanitized audit log entries for a reseller.",
+        "operationId": "get_panel_api_admin_resellers_id_audit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/operations": {
+      "get": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "List provisioning operations and per-target sync states for a reseller.",
+        "operationId": "get_panel_api_admin_resellers_id_operations",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/resellers/{id}/operations/{opId}/reconcile": {
+      "post": {
+        "tags": [
+          "Resellers (Admin)"
+        ],
+        "summary": "Re-evaluate pending/failed per-target sync state for a reseller operation.",
+        "operationId": "post_panel_api_admin_resellers_id_operations_opId_reconcile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "opId",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/status": {
+      "get": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Return detected public IP, suggested free port, TCP congestion mode, and protocol presets.",
+        "operationId": "get_panel_api_admin_smart_direct_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/scan": {
+      "post": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Probe built-in and optional custom SNI hostnames over TLS 1.3 / ALPN h2 and return ranked latencies.",
+        "operationId": "post_panel_api_admin_smart_direct_scan",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/apply": {
+      "post": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Create a real inbound and client from a Smart Direct preset and return share/subscription links.",
+        "operationId": "post_panel_api_admin_smart_direct_apply",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding": {
+      "get": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Return shop branding settings, configured domains, live X.509 certificate metadata, and SSL helper availability.",
+        "operationId": "get_panel_api_admin_branding",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/shop": {
+      "put": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Save shop title, announcement, support URL, logo, and accent color (rendered live on subscription pages).",
+        "operationId": "put_panel_api_admin_branding_shop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/domains": {
+      "put": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Save configured domain names for panel, subscription, and reseller roles.",
+        "operationId": "put_panel_api_admin_branding_domains",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/ssl/issue": {
+      "post": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Request certificate issuance via the scoped privileged SSL helper socket when installed.",
+        "operationId": "post_panel_api_admin_branding_ssl_issue",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun": {
+      "get": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "List saved tunnel profiles and Over-Tun helper socket availability.",
+        "operationId": "get_panel_api_admin_overtun",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/links": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Create or update an Over-Tun profile.",
+        "operationId": "post_panel_api_admin_overtun_links",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/links/{id}": {
+      "delete": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Remove a saved Over-Tun profile.",
+        "operationId": "delete_panel_api_admin_overtun_links_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/action": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Dispatch a fixed verb (probe, status, stop, rollback) to the scoped Over-Tun helper.",
+        "operationId": "post_panel_api_admin_overtun_action",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/deploy": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Install FRPS locally and deploy FRPC on the remote bridge server via the scoped Over-Tun helper (password never stored).",
+        "operationId": "post_panel_api_admin_overtun_deploy",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

@@ -10,10 +10,10 @@ import (
 
 func TestValidateSNI(t *testing.T) {
 	valid := map[string]string{
-		"aws.amazon.com":          "aws.amazon.com",
-		"https://DL.Google.com/":  "dl.google.com",
-		"www.microsoft.com:443":   "www.microsoft.com",
-		"cdn.cloudflare.net.":     "cdn.cloudflare.net",
+		"aws.amazon.com":         "aws.amazon.com",
+		"https://DL.Google.com/": "dl.google.com",
+		"www.microsoft.com:443":  "www.microsoft.com",
+		"cdn.cloudflare.net.":    "cdn.cloudflare.net",
 	}
 	for in, want := range valid {
 		got, err := ValidateSNI(in)
