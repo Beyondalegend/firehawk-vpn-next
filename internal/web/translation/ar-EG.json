@@ -135,7 +135,10 @@
     "themeDark": "داكن",
     "themeUltraDark": "داكن فائق",
     "themeSystem": "النظام",
-    "resellers": "الموزعون"
+    "resellers": "الموزعون",
+    "smartDirect": "الاتصال الذكي",
+    "branding": "النطاقات و SSL والهوية",
+    "overTun": "Over-Tun (النفق)"
   },
   "pages": {
     "login": {

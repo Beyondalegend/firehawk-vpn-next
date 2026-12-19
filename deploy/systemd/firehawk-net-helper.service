@@ -1,0 +1,18 @@
+[Unit]
+Description=Firehawk VPN Scoped SSL Helper
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 /opt/firehawk-vpn/deploy/firehawk-net-helper.py
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=no
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

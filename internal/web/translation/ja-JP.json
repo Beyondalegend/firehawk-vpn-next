@@ -135,7 +135,10 @@
     "themeDark": "ダーク",
     "themeUltraDark": "ウルトラダーク",
     "themeSystem": "システム",
-    "resellers": "リセラー"
+    "resellers": "リセラー",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

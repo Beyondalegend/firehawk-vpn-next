@@ -135,7 +135,10 @@
     "themeDark": "深色",
     "themeUltraDark": "极致深色",
     "themeSystem": "跟随系统",
-    "resellers": "经销商"
+    "resellers": "经销商",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

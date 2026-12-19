@@ -135,7 +135,10 @@
     "themeDark": "Koyu",
     "themeUltraDark": "Ultra koyu",
     "themeSystem": "Sistem",
-    "resellers": "Bayiler"
+    "resellers": "Bayiler",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

@@ -30,6 +30,8 @@ const subClashUrl = subData.subClashUrl || '';
 const subFormat = subData.subFormat || 'raw';
 const subTitle = subData.subTitle || '';
 const subSupportUrl = subData.subSupportUrl || '';
+const brandLogo = subData.brandLogo || '';
+const brandColor = subData.brandColor || '';
 const updateHours = Number(subData.subUpdates || 0);
 const announce = subData.announce || '';
 const links: string[] = Array.isArray(subData.links) ? subData.links : [];
@@ -136,14 +138,26 @@ export default function SubPage() {
     .filter(Boolean)
     .join(' ');
 
+  const themedConfig = useMemo(
+    () =>
+      brandColor && /^#[0-9a-fA-F]{6}$/.test(brandColor)
+        ? {
+            ...antdThemeConfig,
+            token: { ...antdThemeConfig.token, colorPrimary: brandColor },
+          }
+        : antdThemeConfig,
+    [antdThemeConfig],
+  );
+
   return (
-    <ConfigProvider theme={antdThemeConfig} direction={direction}>
+    <ConfigProvider theme={themedConfig} direction={direction}>
       {messageContextHolder}
       <Layout className={pageClass} dir={direction}>
         <Layout.Content className="sub-content">
           <Card className="sub-card">
             <SubHeader
               title={subTitle}
+              logoUrl={brandLogo}
               sId={sId}
               email={clientEmail}
               lang={lang}

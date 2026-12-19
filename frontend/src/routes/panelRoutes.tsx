@@ -12,6 +12,7 @@ import {
   SwapOutlined,
   TagsOutlined,
   TeamOutlined,
+  ThunderboltOutlined,
   ToolOutlined,
 } from '@ant-design/icons';
 
@@ -22,6 +23,9 @@ const GroupsPage = lazy(() => import('@/pages/groups/GroupsPage'));
 const NodesPage = lazy(() => import('@/pages/nodes/NodesPage'));
 const HostsPage = lazy(() => import('@/pages/hosts/HostsPage'));
 const ResellersPage = lazy(() => import('@/pages/resellers/ResellersPage'));
+const SmartDirectPage = lazy(() => import('@/pages/smart-direct/SmartDirectPage'));
+const BrandingCenterPage = lazy(() => import('@/pages/branding/BrandingCenterPage'));
+const OverTunPage = lazy(() => import('@/pages/overtun/OverTunPage'));
 const SettingsPage = lazy(() => import('@/pages/settings/SettingsPage'));
 const XrayPage = lazy(() => import('@/pages/xray/XrayPage'));
 const ApiDocsPage = lazy(() => import('@/pages/api-docs/ApiDocsPage'));
@@ -38,11 +42,24 @@ export interface PanelRoute {
 // page cannot go missing from one of them.
 export const PANEL_ROUTES: PanelRoute[] = [
   { path: '/', titleKey: 'menu.dashboard', icon: DashboardOutlined, component: IndexPage },
+  {
+    path: '/smart-direct',
+    titleKey: 'menu.smartDirect',
+    icon: ThunderboltOutlined,
+    component: SmartDirectPage,
+  },
   { path: '/inbounds', titleKey: 'menu.inbounds', icon: ImportOutlined, component: InboundsPage },
   { path: '/clients', titleKey: 'menu.clients', icon: TeamOutlined, component: ClientsPage },
   { path: '/groups', titleKey: 'menu.groups', icon: TagsOutlined, component: GroupsPage },
   { path: '/nodes', titleKey: 'menu.nodes', icon: ClusterOutlined, component: NodesPage },
   { path: '/hosts', titleKey: 'menu.hosts', icon: GlobalOutlined, component: HostsPage },
+  {
+    path: '/branding',
+    titleKey: 'menu.branding',
+    icon: CrownOutlined,
+    component: BrandingCenterPage,
+  },
+  { path: '/over-tun', titleKey: 'menu.overTun', icon: SwapOutlined, component: OverTunPage },
   { path: '/resellers', titleKey: 'menu.resellers', icon: TeamOutlined, component: ResellersPage },
   { path: '/outbound', titleKey: 'menu.outbounds', icon: ExportOutlined, component: XrayPage },
   { path: '/routing', titleKey: 'menu.routing', icon: SwapOutlined, component: XrayPage },

@@ -135,7 +135,10 @@
     "themeDark": "Gelap",
     "themeUltraDark": "Gelap Ultra",
     "themeSystem": "Sistem",
-    "resellers": "Reseller"
+    "resellers": "Reseller",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

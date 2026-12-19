@@ -135,7 +135,10 @@
     "themeDark": "Tmavá",
     "themeUltraDark": "Ultra tmavá",
     "themeSystem": "Systém",
-    "resellers": "Predajcovia"
+    "resellers": "Predajcovia",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

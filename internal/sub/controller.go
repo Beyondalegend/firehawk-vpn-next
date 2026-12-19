@@ -782,6 +782,8 @@ func (a *SUBController) subPageContext(page PageData) map[string]any {
 		"subFormat":     page.Format,
 		"subTitle":      page.SubTitle,
 		"subSupportUrl": page.SubSupportUrl,
+		"brandLogo":     a.settingService.GetSubBrandLogo(),
+		"brandColor":    a.settingService.GetSubBrandColor(),
 		"subUpdates":    updateHours,
 		"links":         page.Result,
 		"emails":        page.Emails,

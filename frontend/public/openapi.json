@@ -8128,6 +8128,18 @@
     {
       "name": "Resellers (Admin)",
       "description": "Super Admin reseller management endpoints under /panel/api/admin/resellers. Requires an authenticated admin session or admin-scoped Bearer token."
+    },
+    {
+      "name": "Smart Direct Connection",
+      "description": "Native SNI scanner and one-click inbound + client + share link provisioning (Super Admin session + CSRF)."
+    },
+    {
+      "name": "Domains, SSL & Shop Branding",
+      "description": "Manage panel/subscription domains, shop logo & accent color for the live subscription page, and scoped SSL helper issuance."
+    },
+    {
+      "name": "Over-Tun Control Plane",
+      "description": "Manage Iran <-> Foreign tunnel profiles and dispatch fixed verbs to the scoped privileged Over-Tun helper."
     }
   ],
   "paths": {
@@ -25413,6 +25425,347 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/status": {
+      "get": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Return detected public IP, suggested free port, TCP congestion mode, and protocol presets.",
+        "operationId": "get_panel_api_admin_smart_direct_status",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/scan": {
+      "post": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Probe built-in and optional custom SNI hostnames over TLS 1.3 / ALPN h2 and return ranked latencies.",
+        "operationId": "post_panel_api_admin_smart_direct_scan",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/smart-direct/apply": {
+      "post": {
+        "tags": [
+          "Smart Direct Connection"
+        ],
+        "summary": "Create a real inbound and client from a Smart Direct preset and return share/subscription links.",
+        "operationId": "post_panel_api_admin_smart_direct_apply",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding": {
+      "get": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Return shop branding settings, configured domains, live X.509 certificate metadata, and SSL helper availability.",
+        "operationId": "get_panel_api_admin_branding",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/shop": {
+      "put": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Save shop title, announcement, support URL, logo, and accent color (rendered live on subscription pages).",
+        "operationId": "put_panel_api_admin_branding_shop",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/domains": {
+      "put": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Save configured domain names for panel, subscription, and reseller roles.",
+        "operationId": "put_panel_api_admin_branding_domains",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/branding/ssl/issue": {
+      "post": {
+        "tags": [
+          "Domains, SSL & Shop Branding"
+        ],
+        "summary": "Request certificate issuance via the scoped privileged SSL helper socket when installed.",
+        "operationId": "post_panel_api_admin_branding_ssl_issue",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun": {
+      "get": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "List saved tunnel profiles and Over-Tun helper socket availability.",
+        "operationId": "get_panel_api_admin_overtun",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/links": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Create or update an Over-Tun profile.",
+        "operationId": "post_panel_api_admin_overtun_links",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/links/{id}": {
+      "delete": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Remove a saved Over-Tun profile.",
+        "operationId": "delete_panel_api_admin_overtun_links_id",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/panel/api/admin/overtun/action": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Dispatch a fixed verb (probe, status, stop, rollback) to the scoped Over-Tun helper.",
+        "operationId": "post_panel_api_admin_overtun_action",
         "responses": {
           "200": {
             "description": "Successful response",

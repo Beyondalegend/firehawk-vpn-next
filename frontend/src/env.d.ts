@@ -17,6 +17,8 @@ interface SubPageData {
   subFormat?: 'raw' | 'json' | 'clash';
   subTitle?: string;
   subSupportUrl?: string;
+  brandLogo?: string;
+  brandColor?: string;
   subUpdates?: number;
   links?: string[];
   emails?: string[];

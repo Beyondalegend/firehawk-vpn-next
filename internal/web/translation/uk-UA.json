@@ -135,7 +135,10 @@
     "themeDark": "Темна",
     "themeUltraDark": "Ультратемна",
     "themeSystem": "Системна",
-    "resellers": "Реселери"
+    "resellers": "Реселери",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

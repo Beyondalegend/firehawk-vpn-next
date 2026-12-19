@@ -135,7 +135,10 @@
     "themeDark": "Tối",
     "themeUltraDark": "Siêu tối",
     "themeSystem": "Hệ thống",
-    "resellers": "Đại lý"
+    "resellers": "Đại lý",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {

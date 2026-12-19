@@ -79,9 +79,9 @@ jobs:
           test -x "${STAGE}/firehawk-vpn"
 
           mkdir -p "${STAGE}/deploy/systemd" "${STAGE}/deploy/nginx" "${STAGE}/bin"
-          cp deploy/systemd/firehawk-vpn.service deploy/systemd/10-network-admin.conf.example deploy/systemd/20-syscall-filter.conf.example deploy/systemd/PRIVILEGE_MATRIX.md "${STAGE}/deploy/systemd/"
+          cp deploy/systemd/firehawk-vpn.service deploy/systemd/firehawk-net-helper.service deploy/systemd/firehawk-tun-helper.service deploy/systemd/10-network-admin.conf.example deploy/systemd/20-syscall-filter.conf.example deploy/systemd/PRIVILEGE_MATRIX.md "${STAGE}/deploy/systemd/"
           cp deploy/nginx/firehawk-vpn.conf.template "${STAGE}/deploy/nginx/"
-          cp deploy/firehawk-vpn-cli.sh "${STAGE}/deploy/"
+          cp deploy/firehawk-vpn-cli.sh deploy/firehawk-net-helper.py deploy/firehawk-tun-helper.py "${STAGE}/deploy/"
           cp install.sh update.sh LICENSE UPSTREAM.md "${STAGE}/"
 
           # Bundle pinned Xray-core + geodata with SHA-256 and zip-slip verification.

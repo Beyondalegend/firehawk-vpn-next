@@ -135,7 +135,10 @@
     "themeDark": "تیره",
     "themeUltraDark": "تیره فوق‌العاده",
     "themeSystem": "سیستم",
-    "resellers": "نمایندگان"
+    "resellers": "نمایندگان",
+    "smartDirect": "اتصال هوشمند",
+    "branding": "دامنه، SSL و برندینگ",
+    "overTun": "Over-Tun (تانل)"
   },
   "pages": {
     "login": {

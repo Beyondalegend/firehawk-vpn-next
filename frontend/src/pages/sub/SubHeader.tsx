@@ -16,13 +16,21 @@ import { pauseAnimationsUntilLeave, themeModeKey, useTheme } from '@/hooks/useTh
 
 interface SubHeaderProps {
   title: string;
+  logoUrl?: string;
   sId: string;
   email: string;
   lang: string;
   onLangChange: (lang: string) => void;
 }
 
-export default function SubHeader({ title, sId, email, lang, onLangChange }: SubHeaderProps) {
+export default function SubHeader({
+  title,
+  logoUrl,
+  sId,
+  email,
+  lang,
+  onLangChange,
+}: SubHeaderProps) {
   const { t } = useTranslation();
   const { mode, isDark, isUltra, cycleTheme: advanceTheme } = useTheme();
 
@@ -64,7 +72,13 @@ export default function SubHeader({ title, sId, email, lang, onLangChange }: Sub
     <header className="sub-header">
       <div className="sub-brand">
         <span className="sub-brand-mark">
-          <img src={firehawkMark} alt="Firehawk VPN" width={36} height={36} />
+          <img
+            src={logoUrl || firehawkMark}
+            alt={title || 'Firehawk VPN'}
+            width={36}
+            height={36}
+            style={{ objectFit: 'contain', borderRadius: 8 }}
+          />
         </span>
         <div className="sub-brand-text">
           <div className="sub-brand-title" dir="auto">

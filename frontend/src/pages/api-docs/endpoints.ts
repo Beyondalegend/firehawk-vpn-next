@@ -4165,4 +4165,90 @@ export const sections: readonly Section[] = [
       },
     ],
   },
+  {
+    id: 'smart-direct',
+    title: 'Smart Direct Connection',
+    description:
+      'Native SNI scanner and one-click inbound + client + share link provisioning (Super Admin session + CSRF).',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/admin/smart-direct/status',
+        summary:
+          'Return detected public IP, suggested free port, TCP congestion mode, and protocol presets.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/smart-direct/scan',
+        summary:
+          'Probe built-in and optional custom SNI hostnames over TLS 1.3 / ALPN h2 and return ranked latencies.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/smart-direct/apply',
+        summary:
+          'Create a real inbound and client from a Smart Direct preset and return share/subscription links.',
+      },
+    ],
+  },
+  {
+    id: 'branding',
+    title: 'Domains, SSL & Shop Branding',
+    description:
+      'Manage panel/subscription domains, shop logo & accent color for the live subscription page, and scoped SSL helper issuance.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/admin/branding',
+        summary:
+          'Return shop branding settings, configured domains, live X.509 certificate metadata, and SSL helper availability.',
+      },
+      {
+        method: 'PUT',
+        path: '/panel/api/admin/branding/shop',
+        summary:
+          'Save shop title, announcement, support URL, logo, and accent color (rendered live on subscription pages).',
+      },
+      {
+        method: 'PUT',
+        path: '/panel/api/admin/branding/domains',
+        summary: 'Save configured domain names for panel, subscription, and reseller roles.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/branding/ssl/issue',
+        summary:
+          'Request certificate issuance via the scoped privileged SSL helper socket when installed.',
+      },
+    ],
+  },
+  {
+    id: 'over-tun',
+    title: 'Over-Tun Control Plane',
+    description:
+      'Manage Iran <-> Foreign tunnel profiles and dispatch fixed verbs to the scoped privileged Over-Tun helper.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/panel/api/admin/overtun',
+        summary: 'List saved tunnel profiles and Over-Tun helper socket availability.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/overtun/links',
+        summary: 'Create or update an Over-Tun profile.',
+      },
+      {
+        method: 'DELETE',
+        path: '/panel/api/admin/overtun/links/:id',
+        summary: 'Remove a saved Over-Tun profile.',
+      },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/overtun/action',
+        summary:
+          'Dispatch a fixed verb (probe, status, stop, rollback) to the scoped Over-Tun helper.',
+      },
+    ],
+  },
 ];

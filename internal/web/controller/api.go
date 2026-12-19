@@ -284,6 +284,15 @@ func (a *APIController) initRouter(g *gin.RouterGroup, router http.Handler) {
 	// Reseller management (Super Admin only via checkAPIAuth + CSRF)
 	NewResellerAdminController(api.Group("/admin/resellers"), nil)
 
+	// Smart Direct one-click provisioning & live SNI scanner (Super Admin + CSRF)
+	NewSmartDirectController(api.Group("/admin/smart-direct"))
+
+	// Shop branding, domains, and scoped SSL helper dispatch (Super Admin + CSRF)
+	NewBrandingController(api.Group("/admin/branding"))
+
+	// Over-Tun control plane + scoped helper dispatch (Super Admin + CSRF)
+	NewOverTunController(api.Group("/admin/overtun"))
+
 	// Extra routes
 	api.POST("/backuptotgbot", a.BackuptoTgbot)
 	mcpHandler := gin.WrapH(mcp.NewHandler(router))

@@ -135,7 +135,10 @@
     "themeDark": "Escuro",
     "themeUltraDark": "Ultra escuro",
     "themeSystem": "Sistema",
-    "resellers": "Revendedores"
+    "resellers": "Revendedores",
+    "smartDirect": "Smart Direct",
+    "branding": "Domains & Branding",
+    "overTun": "Over-Tun"
   },
   "pages": {
     "login": {
