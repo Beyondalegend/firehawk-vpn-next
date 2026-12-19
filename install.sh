@@ -614,7 +614,12 @@ interactive_ssl_setup() {
       prompt_acme_port
       info "Issuing domain certificate for ${ssl_domain}..."
       /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
-      if /root/.acme.sh/acme.sh --issue -d "${ssl_domain}" --standalone --httpport "${ACME_HTTP_PORT}" --keylength ec-384; then
+      local issue_rc=0
+      /root/.acme.sh/acme.sh --issue -d "${ssl_domain}" --standalone --httpport "${ACME_HTTP_PORT}" --keylength ec-384 || issue_rc=$?
+      if [[ "${issue_rc}" -eq 0 || "${issue_rc}" -eq 2 ]]; then
+        if [[ "${issue_rc}" -eq 2 ]]; then
+          info "Existing valid certificate found for ${ssl_domain}; installing it..."
+        fi
         /root/.acme.sh/acme.sh --install-cert -d "${ssl_domain}" --ecc \
           --key-file "${key_file}" \
           --fullchain-file "${cert_file}" \
@@ -661,7 +666,12 @@ interactive_ssl_setup() {
       fi
       info "Issuing IP certificate for ${pub_ip}..."
       /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
-      if /root/.acme.sh/acme.sh --issue "${ip_args[@]}" --standalone --httpport "${ACME_HTTP_PORT}" --certificate-profile shortlived --days 6 --keylength ec-384; then
+      local issue_rc=0
+      /root/.acme.sh/acme.sh --issue "${ip_args[@]}" --standalone --httpport "${ACME_HTTP_PORT}" --certificate-profile shortlived --days 6 --keylength ec-384 || issue_rc=$?
+      if [[ "${issue_rc}" -eq 0 || "${issue_rc}" -eq 2 ]]; then
+        if [[ "${issue_rc}" -eq 2 ]]; then
+          info "Existing valid certificate found for ${pub_ip}; installing it..."
+        fi
         /root/.acme.sh/acme.sh --install-cert -d "${pub_ip}" --ecc \
           --key-file "${key_file}" \
           --fullchain-file "${cert_file}" \
