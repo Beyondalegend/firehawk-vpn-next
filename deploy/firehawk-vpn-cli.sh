@@ -466,8 +466,8 @@ cmd_settings() {
   fi
   if [[ -f "${CONFIG_DIR}/install-result.env" ]]; then
     printf '\n%bSaved install summary (%s/install-result.env):%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
-    grep -E '^FIREHAWK_(USERNAME|PORT|WEB_BASE_PATH|ACCESS_URL|SSL)=' "${CONFIG_DIR}/install-result.env" || true
-    printf '%b(Password is stored in %s/install-result.env — run option 11 to reset it.)%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
+    grep -E '^FIREHAWK_(USERNAME|PASSWORD|PORT|WEB_BASE_PATH|ACCESS_URL|SSL)=' "${CONFIG_DIR}/install-result.env" || true
+    printf '%b(Reflects install / last CLI change; run option 11 to reset.)%b\n' "${YELLOW}" "${NC}"
   fi
 }
 
