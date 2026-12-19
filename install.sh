@@ -808,6 +808,13 @@ main() {
   done
   [[ -f "${APP_DIR}/update.sh" ]] && chmod 0755 "${APP_DIR}/update.sh" || true
   [[ -f "${stage}/deploy/nginx/firehawk-vpn.conf.template" ]] && install -m 0644 -o root -g root "${stage}/deploy/nginx/firehawk-vpn.conf.template" "${APP_DIR}/firehawk-vpn.conf.template" || true
+  if [[ -f "${stage}/deploy/firehawk-net-helper.py" || -f "${stage}/deploy/firehawk-tun-helper.py" ]]; then
+    install -d -m 0755 -o root -g root "${APP_DIR}/deploy" "${APP_DIR}/deploy/systemd"
+    for h in firehawk-net-helper firehawk-tun-helper; do
+      [[ -f "${stage}/deploy/${h}.py" ]] && install -m 0755 -o root -g root "${stage}/deploy/${h}.py" "${APP_DIR}/deploy/${h}.py" || true
+      [[ -f "${stage}/deploy/systemd/${h}.service" ]] && install -m 0644 -o root -g root "${stage}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service" || true
+    done
+  fi
   if [[ -d "${stage}/bin" ]]; then
     # Preserve existing custom geodata/configs; copy only missing or runtime binaries.
     cp -rn "${stage}/bin/." "${APP_DIR}/bin/" 2>/dev/null || true

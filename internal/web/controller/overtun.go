@@ -51,6 +51,7 @@ func NewOverTunController(g *gin.RouterGroup) *OverTunController {
 	g.POST("/links", c.upsert)
 	g.DELETE("/links/:id", c.remove)
 	g.POST("/action", c.action)
+	g.POST("/deploy", c.deploy)
 	return c
 }
 
@@ -232,4 +233,132 @@ func (a *OverTunController) action(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "obj": gin.H{"output": resp.Output}})
+}
+
+// deploy installs FRPS locally and deploys FRPC to the remote Iran bridge server
+// over SSH via the scoped privileged helper. The SSH password is never logged or
+// persisted anywhere.
+func (a *OverTunController) deploy(c *gin.Context) {
+	var req struct {
+		Name         string `json:"name"`
+		BridgeHost   string `json:"bridgeHost"`
+		ForeignHost  string `json:"foreignHost"`
+		SSHPort      int    `json:"sshPort"`
+		SSHUser      string `json:"sshUser"`
+		SSHPassword  string `json:"sshPassword"`
+		TunnelPort   int    `json:"tunnelPort"`
+		ForwardPorts string `json:"forwardPorts"`
+		Token        string `json:"token"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "invalid request body"})
+		return
+	}
+	bridge, err := service.ValidateDomainName(req.BridgeHost)
+	if err != nil || bridge == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "valid bridgeHost (Iran IP/domain) is required"})
+		return
+	}
+	foreign, err := service.ValidateDomainName(req.ForeignHost)
+	if err != nil || foreign == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "valid foreignHost (Foreign IP/domain) is required"})
+		return
+	}
+	if req.SSHPort <= 0 || req.SSHPort > 65535 {
+		req.SSHPort = 22
+	}
+	if strings.TrimSpace(req.SSHUser) == "" {
+		req.SSHUser = "root"
+	}
+	if req.TunnelPort <= 0 || req.TunnelPort > 65535 {
+		req.TunnelPort = 7000
+	}
+	if req.SSHPassword == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": "sshPassword is required for automatic deployment"})
+		return
+	}
+	if !isTunHelperAvailable() {
+		c.JSON(http.StatusConflict, gin.H{
+			"success": false,
+			"msg":     "Auto-deploy helper is not enabled yet. Run `sudo firehawk-vpn-cli enable-helpers` on the Foreign server once to enable 1-click Iran ↔ Foreign setup.",
+		})
+		return
+	}
+
+	dialer := net.Dialer{Timeout: 5 * time.Second}
+	conn, err := dialer.DialContext(c.Request.Context(), "unix", tunHelperSocketPath)
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "failed to reach Over-Tun helper: " + err.Error()})
+		return
+	}
+	defer func() { _ = conn.Close() }()
+	_ = conn.SetDeadline(time.Now().Add(150 * time.Second))
+
+	payload, _ := json.Marshal(map[string]any{
+		"action":       "deploy-frp",
+		"bridgeHost":   bridge,
+		"foreignHost":  foreign,
+		"sshPort":      req.SSHPort,
+		"sshUser":      strings.TrimSpace(req.SSHUser),
+		"sshPassword":  req.SSHPassword,
+		"tunnelPort":   req.TunnelPort,
+		"forwardPorts": strings.TrimSpace(req.ForwardPorts),
+		"token":        strings.TrimSpace(req.Token),
+	})
+	if _, err := conn.Write(append(payload, '\n')); err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "failed to send deploy request to helper"})
+		return
+	}
+	line, err := bufio.NewReader(conn).ReadBytes('\n')
+	if err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "failed to read deploy response from helper"})
+		return
+	}
+	var resp struct {
+		OK     bool   `json:"ok"`
+		Output string `json:"output"`
+		Error  string `json:"error"`
+		Token  string `json:"token"`
+	}
+	if err := json.Unmarshal(line, &resp); err != nil {
+		c.JSON(http.StatusBadGateway, gin.H{"success": false, "msg": "invalid response from helper"})
+		return
+	}
+	if !resp.OK {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "msg": resp.Error, "obj": gin.H{"output": resp.Output}})
+		return
+	}
+
+	// Persist profile metadata only (never sshPassword).
+	var buf [6]byte
+	_, _ = rand.Read(buf[:])
+	saved := TunnelLink{
+		ID:           "tun-" + hex.EncodeToString(buf[:]),
+		Name:         strings.TrimSpace(req.Name),
+		Mode:         "frp",
+		BridgeHost:   bridge,
+		ForeignHost:  foreign,
+		SSHPort:      req.SSHPort,
+		TunnelPort:   req.TunnelPort,
+		ForwardPorts: strings.TrimSpace(req.ForwardPorts),
+		Enabled:      true,
+		Status:       "active",
+		LastMessage:  "Deployed via auto-helper",
+		UpdatedAt:    time.Now().UnixMilli(),
+	}
+	if saved.Name == "" {
+		saved.Name = "Iran-" + bridge
+	}
+	links := a.loadLinks()
+	links = append(links, saved)
+	_ = a.saveLinks(links)
+
+	c.JSON(http.StatusOK, gin.H{
+		"success": true,
+		"msg":     "Iran <-> Foreign tunnel deployed successfully",
+		"obj": gin.H{
+			"output": resp.Output,
+			"link":   saved,
+		},
+	})
 }

@@ -4249,6 +4249,12 @@ export const sections: readonly Section[] = [
         summary:
           'Dispatch a fixed verb (probe, status, stop, rollback) to the scoped Over-Tun helper.',
       },
+      {
+        method: 'POST',
+        path: '/panel/api/admin/overtun/deploy',
+        summary:
+          'Install FRPS locally and deploy FRPC on the remote bridge server via the scoped Over-Tun helper (password never stored).',
+      },
     ],
   },
 ];

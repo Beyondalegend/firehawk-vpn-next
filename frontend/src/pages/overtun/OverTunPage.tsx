@@ -170,6 +170,7 @@ export default function OverTunPage() {
   const [messageApi, contextHolder] = message.useMessage();
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [deploying, setDeploying] = useState(false);
   const [overview, setOverview] = useState<OverTunOverview | null>(null);
   const [output, setOutput] = useState('');
 
@@ -263,6 +264,44 @@ export default function OverTunPage() {
       messageApi.error(err instanceof Error ? err.message : 'Failed to save tunnel profile');
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const handleAutoDeploy = async () => {
+    const iran = bridgeHost.trim();
+    const foreign = foreignHost.trim() || window.location.hostname;
+    if (!iran) {
+      messageApi.warning('Please enter the Iran / Bridge server IP or domain.');
+      return;
+    }
+    if (!sshPass) {
+      messageApi.warning('Please enter the Iran server SSH password for automatic setup.');
+      return;
+    }
+    const ports = parsePorts(forwardPorts);
+    setDeploying(true);
+    setOutput(`Deploying FRPS on ${foreign} and FRPC on ${iran}...`);
+    try {
+      const res = await overTunApi.deploy({
+        name: profileName.trim() || `Iran-${iran}`,
+        bridgeHost: iran,
+        foreignHost: foreign,
+        sshPort: sshPort || 22,
+        sshUser: sshUser.trim() || 'root',
+        sshPassword: sshPass,
+        tunnelPort: tunnelPort || 7000,
+        forwardPorts: ports.join(','),
+      });
+      setOutput(res.output || 'Deployed successfully!');
+      setSshPass('');
+      void reloadList();
+      messageApi.success('Iran ↔ Foreign tunnel deployed and active!');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Auto-deploy failed';
+      setOutput(`ERROR: ${msg}`);
+      messageApi.error(msg);
+    } finally {
+      setDeploying(false);
     }
   };
 
@@ -482,20 +521,28 @@ export default function OverTunPage() {
           type="success"
           showIcon
           title="Security guarantee"
-          description="Your SSH password is cleared immediately after generation and is never stored in Firehawk's database or sent to the backend."
+          description="Your SSH password is used strictly in-memory for one-time SSH setup and is NEVER stored in the database or logs. Click Auto-Deploy for automatic setup (requires `sudo firehawk-vpn-cli enable-helpers`), or Generate for instant copy-paste scripts."
         />
 
-        <div>
+        <Space wrap>
           <Button
             size="large"
             className="ot-gen-btn"
+            icon={<RocketOutlined aria-hidden />}
+            loading={deploying}
+            onClick={() => void handleAutoDeploy()}
+          >
+            Auto-Deploy Now (Iran + Foreign)
+          </Button>
+          <Button
+            size="large"
             icon={<KeyOutlined aria-hidden />}
             loading={generating}
             onClick={() => void handleGenerate()}
           >
-            Generate Ready-to-Copy Tunnel Config
+            Generate Ready-to-Copy Scripts
           </Button>
-        </div>
+        </Space>
       </section>
 
       {bundle && (

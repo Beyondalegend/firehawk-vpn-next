@@ -67,4 +67,20 @@ export const overTunApi = {
   remove: (id: string) => requestJson<void>('DELETE', `/panel/api/admin/overtun/links/${id}`),
   action: (action: 'probe' | 'status' | 'stop' | 'rollback', id?: string) =>
     requestJson<{ output: string }>('POST', '/panel/api/admin/overtun/action', { action, id }),
+  deploy: (payload: {
+    name?: string;
+    bridgeHost: string;
+    foreignHost: string;
+    sshPort: number;
+    sshUser: string;
+    sshPassword: string;
+    tunnelPort: number;
+    forwardPorts: string;
+    token?: string;
+  }) =>
+    requestJson<{ output: string; link: TunnelLink }>(
+      'POST',
+      '/panel/api/admin/overtun/deploy',
+      payload,
+    ),
 };

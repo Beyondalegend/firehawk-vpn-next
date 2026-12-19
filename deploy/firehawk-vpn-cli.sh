@@ -800,7 +800,35 @@ menu() {
   done
 }
 
+cmd_enable_helpers() {
+  require_root
+  log "Installing optional helper dependencies (python3, sshpass)..."
+  if command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 sshpass >/dev/null 2>&1 || true
+  elif command -v dnf >/dev/null 2>&1; then
+    dnf install -y -q python3 sshpass >/dev/null 2>&1 || true
+  fi
+  for h in firehawk-net-helper firehawk-tun-helper; do
+    if [[ -f "${APP_DIR}/deploy/systemd/${h}.service" && -f "${APP_DIR}/deploy/${h}.py" ]]; then
+      chmod 0755 "${APP_DIR}/deploy/${h}.py"
+      install -m 0644 -o root -g root "${APP_DIR}/deploy/systemd/${h}.service" "/etc/systemd/system/${h}.service"
+    else
+      warn "Helper files missing for ${h} under ${APP_DIR}/deploy/. Upgrade to the latest release first."
+    fi
+  done
+  systemctl daemon-reload
+  for h in firehawk-net-helper firehawk-tun-helper; do
+    if [[ -f "/etc/systemd/system/${h}.service" ]]; then
+      systemctl enable --now "${h}.service"
+      log "Enabled ${h}.service"
+    fi
+  done
+  log "✓ In-panel SSL & Over-Tun auto-deploy helpers are now active."
+}
+
 case "${1:-menu}" in
+  enable-helpers)    cmd_enable_helpers ;;
   status)            cmd_status ;;
   start)             cmd_start ;;
   stop)              cmd_stop ;;
@@ -830,7 +858,7 @@ case "${1:-menu}" in
   version)           cmd_version ;;
   menu)              menu ;;
   -h|--help|help)
-    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|enable|disable|settings|url|reset-credentials|port|basepath|reset-2fa|listen|ssl|ssl-clear|reset-settings|telegram|api-token|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
+    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|enable|disable|enable-helpers|settings|url|reset-credentials|port|basepath|reset-2fa|listen|ssl|ssl-clear|reset-settings|telegram|api-token|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
     ;;
   *) die "Unknown command: $1" ;;
 esac

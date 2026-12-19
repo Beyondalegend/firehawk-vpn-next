@@ -25788,6 +25788,36 @@
           }
         }
       }
+    },
+    "/panel/api/admin/overtun/deploy": {
+      "post": {
+        "tags": [
+          "Over-Tun Control Plane"
+        ],
+        "summary": "Install FRPS locally and deploy FRPC on the remote bridge server via the scoped Over-Tun helper (password never stored).",
+        "operationId": "post_panel_api_admin_overtun_deploy",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "msg": {
+                      "type": "string"
+                    },
+                    "obj": {}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

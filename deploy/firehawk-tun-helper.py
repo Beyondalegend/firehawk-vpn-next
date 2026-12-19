@@ -2,21 +2,194 @@
 """Scoped privileged Over-Tun helper for Firehawk VPN Next.
 
 Listens on /run/firehawk-vpn/tun-helper.sock (mode 0660 root:firehawk).
-Accepts ONLY fixed JSON verbs (probe, status, stop, rollback). Never executes
-arbitrary commands from the non-root web process.
+Accepts ONLY fixed JSON verbs (probe, status, stop, rollback, deploy-frp).
+All inputs are strictly validated. SSH passwords are passed via SSHPASS env
+and NEVER logged or persisted to disk.
 """
 
 import grp
+import ipaddress
 import json
 import os
 import re
+import secrets
+import shutil
 import socket
 import subprocess
 import sys
 
 SOCK_PATH = "/run/firehawk-vpn/tun-helper.sock"
 SERVICE_USER = "firehawk"
+FRP_VER = "0.63.0"
+FRP_DIR = "/opt/firehawk-frp"
+
 ID_RE = re.compile(r"^tun-[a-f0-9]{12}$")
+DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+USER_RE = re.compile(r"^[a-zA-Z0-9._-]{1,32}$")
+TOKEN_RE = re.compile(r"^[a-fA-F0-9]{16,128}$")
+
+
+def valid_host(raw: str) -> bool:
+    h = (raw or "").strip().lower().rstrip(".")
+    if not h or len(h) > 253:
+        return False
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        return bool(DOMAIN_RE.match(h))
+
+
+def parse_ports(raw: str):
+    ports = []
+    for part in re.split(r"[\s,;]+", (raw or "").strip()):
+        if not part:
+            continue
+        if not part.isdigit():
+            return None
+        p = int(part)
+        if p < 1 or p > 65535:
+            return None
+        if p not in ports:
+            ports.append(p)
+    return ports[:32] if ports else None
+
+
+def ensure_frp_binary(arch: str) -> str:
+    frps = os.path.join(FRP_DIR, "frps")
+    if os.path.isfile(frps) and os.access(frps, os.X_OK):
+        return ""
+    os.makedirs(FRP_DIR, mode=0o750, exist_ok=True)
+    go_arch = "arm64" if arch in ("aarch64", "arm64") else "amd64"
+    url = f"https://github.com/fatedier/frp/releases/download/v{FRP_VER}/frp_{FRP_VER}_linux_{go_arch}.tar.gz"
+    res = subprocess.run(
+        ["bash", "-c", f"curl -fsSL '{url}' | tar -xz -C '{FRP_DIR}' --strip-components=1"],
+        capture_output=True, text=True, timeout=90,
+    )
+    if res.returncode != 0:
+        return (res.stdout or "") + (res.stderr or "") or "failed to download frp"
+    return ""
+
+
+def deploy_frp(req: dict):
+    bridge_host = str(req.get("bridgeHost", "")).strip()
+    foreign_host = str(req.get("foreignHost", "")).strip()
+    ssh_user = str(req.get("sshUser", "root")).strip() or "root"
+    ssh_pass = str(req.get("sshPassword", ""))
+    token = str(req.get("token", "")).strip() or secrets.token_hex(16)
+    try:
+        ssh_port = int(req.get("sshPort", 22))
+        tunnel_port = int(req.get("tunnelPort", 7000))
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "invalid port number"}
+    ports = parse_ports(str(req.get("forwardPorts", "")))
+
+    if not valid_host(bridge_host) or not valid_host(foreign_host):
+        return {"ok": False, "error": "invalid bridgeHost or foreignHost"}
+    if not USER_RE.match(ssh_user):
+        return {"ok": False, "error": "invalid sshUser"}
+    if not TOKEN_RE.match(token):
+        return {"ok": False, "error": "invalid tunnel token (must be hex)"}
+    if not (1 <= ssh_port <= 65535 and 1 <= tunnel_port <= 65535):
+        return {"ok": False, "error": "ports must be between 1 and 65535"}
+    if not ports:
+        return {"ok": False, "error": "forwardPorts must contain 1..32 valid ports"}
+    if not ssh_pass:
+        return {"ok": False, "error": "sshPassword is required for automatic remote deployment"}
+    if not shutil.which("sshpass") or not shutil.which("ssh"):
+        return {"ok": False, "error": "sshpass is not installed on this server. Run `sudo apt-get install -y sshpass` (or `sudo firehawk-vpn-cli enable-helpers`)."}
+
+    logs = []
+    # 1. Install and start FRPS on this (Foreign) server.
+    arch = subprocess.check_output(["uname", "-m"], text=True).strip()
+    dl_err = ensure_frp_binary(arch)
+    if dl_err:
+        return {"ok": False, "error": "failed to install frp on foreign server", "output": dl_err}
+
+    frps_cfg = f'bindPort = {tunnel_port}\nauth.method = "token"\nauth.token = "{token}"\ntransport.tcpMux = true\n'
+    with open(os.path.join(FRP_DIR, "frps.toml"), "w", encoding="utf-8") as fh:
+        fh.write(frps_cfg)
+    os.chmod(os.path.join(FRP_DIR, "frps.toml"), 0o600)
+
+    unit = (
+        "[Unit]\n"
+        "Description=Firehawk Over-Tun FRPS (Foreign)\n"
+        "After=network-online.target\n"
+        "[Service]\n"
+        f"ExecStart={FRP_DIR}/frps -c {FRP_DIR}/frps.toml\n"
+        "Restart=always\nRestartSec=3\n"
+        "[Install]\nWantedBy=multi-user.target\n"
+    )
+    with open("/etc/systemd/system/firehawk-tun-frps.service", "w", encoding="utf-8") as fh:
+        fh.write(unit)
+    subprocess.run(["systemctl", "daemon-reload"], check=False, capture_output=True)
+    r_local = subprocess.run(["systemctl", "enable", "--now", "firehawk-tun-frps.service"], capture_output=True, text=True)
+    if r_local.returncode != 0:
+        return {"ok": False, "error": "failed to start local FRPS service", "output": (r_local.stdout or "") + (r_local.stderr or "")}
+    subprocess.run(["systemctl", "restart", "firehawk-tun-frps.service"], check=False, capture_output=True)
+    logs.append(f"[foreign] FRPS running on port {tunnel_port}")
+
+    # 2. Build remote FRPC setup script and push over SSH with SSHPASS env (password never on argv).
+    proxy_lines = []
+    for p in ports:
+        proxy_lines.append(
+            f'[[proxies]]\nname = "fh-tcp-{p}"\ntype = "tcp"\nlocalIP = "127.0.0.1"\nlocalPort = {p}\nremotePort = {p}\n'
+            f'\n[[proxies]]\nname = "fh-udp-{p}"\ntype = "udp"\nlocalIP = "127.0.0.1"\nlocalPort = {p}\nremotePort = {p}\n'
+        )
+    proxies_toml = "\n".join(proxy_lines)
+    remote_script = f"""set -euo pipefail
+mkdir -p {FRP_DIR}
+ARCH=$(uname -m)
+if [ "$ARCH" = "aarch64" ]; then A="arm64"; else A="amd64"; fi
+if [ ! -x {FRP_DIR}/frpc ]; then
+  curl -fsSL "https://github.com/fatedier/frp/releases/download/v{FRP_VER}/frp_{FRP_VER}_linux_${{A}}.tar.gz" | tar -xz -C {FRP_DIR} --strip-components=1
+fi
+cat > {FRP_DIR}/frpc.toml <<'EOF'
+serverAddr = "{foreign_host}"
+serverPort = {tunnel_port}
+auth.method = "token"
+auth.token = "{token}"
+transport.tcpMux = true
+
+{proxies_toml}
+EOF
+chmod 600 {FRP_DIR}/frpc.toml
+cat > /etc/systemd/system/firehawk-tun-frpc.service <<'EOF'
+[Unit]
+Description=Firehawk Over-Tun FRPC (Iran Bridge)
+After=network-online.target
+[Service]
+ExecStart={FRP_DIR}/frpc -c {FRP_DIR}/frpc.toml
+Restart=always
+RestartSec=3
+[Install]
+WantedBy=multi-user.target
+EOF
+systemctl daemon-reload
+systemctl enable firehawk-tun-frpc.service
+systemctl restart firehawk-tun-frpc.service
+sleep 1
+systemctl is-active firehawk-tun-frpc.service
+echo "IRAN_FRPC_ACTIVE ports={','.join(str(p) for p in ports)}"
+"""
+
+    env = os.environ.copy()
+    env["SSHPASS"] = ssh_pass
+    ssh_cmd = [
+        "sshpass", "-e", "ssh",
+        "-o", "StrictHostKeyChecking=accept-new",
+        "-o", "ConnectTimeout=10",
+        "-o", "NumberOfPasswordPrompts=1",
+        "-p", str(ssh_port),
+        f"{ssh_user}@{bridge_host}",
+        "bash -s",
+    ]
+    r_remote = subprocess.run(ssh_cmd, input=remote_script, env=env, capture_output=True, text=True, timeout=120)
+    logs.append("[iran] " + ((r_remote.stdout or "") + (r_remote.stderr or "")).strip())
+    if r_remote.returncode != 0:
+        return {"ok": False, "error": f"remote Iran bridge setup failed (SSH exit {r_remote.returncode})", "output": "\n".join(logs)}
+
+    return {"ok": True, "output": "\n".join(logs), "token": token}
 
 
 def handle(req: dict):
@@ -25,6 +198,8 @@ def handle(req: dict):
     if tun_id and not ID_RE.match(tun_id):
         return {"ok": False, "error": "invalid tunnel id"}
 
+    if act == "deploy-frp":
+        return deploy_frp(req)
     if act == "status":
         out = subprocess.run(
             ["systemctl", "list-units", "--type=service", "--no-pager", "frp*", "firehawk-tun*"],
@@ -32,21 +207,26 @@ def handle(req: dict):
         )
         return {"ok": True, "output": (out.stdout or "") + (out.stderr or "")}
     if act == "probe":
-        out = subprocess.run(
-            ["ss", "-tlnp"],
-            capture_output=True, text=True, timeout=10,
-        )
+        out = subprocess.run(["ss", "-tlnp"], capture_output=True, text=True, timeout=10)
         return {"ok": True, "output": (out.stdout or "") + (out.stderr or "")}
     if act == "stop":
         if not tun_id:
-            return {"ok": False, "error": "tunnel id is required"}
-        out = subprocess.run(
-            ["systemctl", "stop", f"firehawk-tun-{tun_id}.service"],
-            capture_output=True, text=True, timeout=15,
-        )
+            out = subprocess.run(
+                ["systemctl", "stop", "firehawk-tun-frps.service"],
+                capture_output=True, text=True, timeout=15,
+            )
+        else:
+            out = subprocess.run(
+                ["systemctl", "stop", f"firehawk-tun-{tun_id}.service"],
+                capture_output=True, text=True, timeout=15,
+            )
         return {"ok": out.returncode == 0, "output": (out.stdout or "") + (out.stderr or ""), "error": "" if out.returncode == 0 else "stop failed"}
     if act == "rollback":
-        return {"ok": True, "output": "No active automated change to roll back."}
+        out = subprocess.run(
+            ["systemctl", "disable", "--now", "firehawk-tun-frps.service"],
+            capture_output=True, text=True, timeout=15,
+        )
+        return {"ok": out.returncode == 0, "output": (out.stdout or "") + (out.stderr or "")}
     return {"ok": False, "error": "unsupported action"}
 
 
@@ -68,9 +248,9 @@ def main():
     while True:
         conn, _ = srv.accept()
         with conn:
-            conn.settimeout(5)
+            conn.settimeout(10)
             try:
-                raw = conn.recv(4096).decode("utf-8", errors="replace").strip()
+                raw = conn.recv(8192).decode("utf-8", errors="replace").strip()
                 resp = handle(json.loads(raw))
             except Exception as exc:
                 resp = {"ok": False, "error": str(exc)}

@@ -31,6 +31,7 @@ import {
   type SmartDirectProfile,
   type SmartDirectStatus,
 } from '@/api/smartDirect';
+import { overTunApi } from '@/api/overtun';
 import './SmartDirectPage.css';
 
 interface CardDraft {
@@ -54,6 +55,16 @@ const PING_TEXT: Record<string, string> = {
   medium: 'Medium',
 };
 
+function replaceLinkHost(link: string, newHost: string): string {
+  try {
+    const parsed = new URL(link);
+    parsed.hostname = newHost;
+    return parsed.toString();
+  } catch {
+    return link.replace(/@[^:/?#]+/, `@${newHost}`);
+  }
+}
+
 export default function SmartDirectPage() {
   const { isDark } = useTheme();
   const [messageApi, contextHolder] = message.useMessage();
@@ -73,6 +84,13 @@ export default function SmartDirectPage() {
   const [expiryDays, setExpiryDays] = useState<number>(30);
   const [drafts, setDrafts] = useState<Record<string, CardDraft>>({});
   const [createdResult, setCreatedResult] = useState<SmartDirectApplyResult | null>(null);
+  const [setupMode, setSetupMode] = useState<'direct' | 'bridge'>('direct');
+  const [iranHost, setIranHost] = useState('');
+  const [iranSshPort, setIranSshPort] = useState<number>(22);
+  const [iranSshUser, setIranSshUser] = useState('root');
+  const [iranSshPass, setIranSshPass] = useState('');
+  const [tunnelLink, setTunnelLink] = useState('');
+  const [tunnelStatusMsg, setTunnelStatusMsg] = useState('');
 
   const initDrafts = useCallback((profiles: SmartDirectProfile[], port: number, sni: string) => {
     setDrafts((prev) => {
@@ -172,7 +190,40 @@ export default function SmartDirectPage() {
         serverHost: status?.publicIp || undefined,
       });
       setCreatedResult(result);
-      messageApi.success(`Created ${result.remark} on port ${result.port}`);
+      setTunnelLink('');
+      setTunnelStatusMsg('');
+      if (setupMode === 'bridge' && iranHost.trim()) {
+        const replaced = replaceLinkHost(result.shareLink, iranHost.trim());
+        setTunnelLink(replaced);
+        if (iranSshPass) {
+          try {
+            const dep = await overTunApi.deploy({
+              name: `SD-${result.remark}`,
+              bridgeHost: iranHost.trim(),
+              foreignHost: status?.publicIp || window.location.hostname,
+              sshPort: iranSshPort || 22,
+              sshUser: iranSshUser.trim() || 'root',
+              sshPassword: iranSshPass,
+              tunnelPort: 7000,
+              forwardPorts: String(result.port),
+            });
+            setTunnelStatusMsg(`Auto-tunnel active!\n${dep.output}`);
+            setIranSshPass('');
+            messageApi.success('Foreign inbound + Iran tunnel deployed!');
+          } catch (depErr) {
+            const msg = depErr instanceof Error ? depErr.message : 'Auto-deploy unavailable';
+            setTunnelStatusMsg(`Auto-deploy note: ${msg}`);
+            messageApi.warning(`Inbound created! Tunnel step: ${msg}`);
+          }
+        } else {
+          setTunnelStatusMsg(
+            'Enter the Iran server SSH password to auto-deploy, or copy this tunnel link after connecting Over-Tun.',
+          );
+          messageApi.success(`Created ${result.remark} on port ${result.port}`);
+        }
+      } else {
+        messageApi.success(`Created ${result.remark} on port ${result.port}`);
+      }
       // Bump draft port so a second click never collides with the port just created.
       updateDraft(profile.id, {
         port: draft.port + 10 <= 65535 ? draft.port + 10 : draft.port + 1,
@@ -340,8 +391,16 @@ export default function SmartDirectPage() {
       </div>
 
       <div className="sd-client-defaults">
+        <Segmented
+          value={setupMode}
+          onChange={(v) => setSetupMode(v as 'direct' | 'bridge')}
+          options={[
+            { label: 'Direct (Foreign Only)', value: 'direct' },
+            { label: 'Foreign + Iran Tunnel (1-Click)', value: 'bridge' },
+          ]}
+        />
         <Typography.Text strong style={{ marginInlineEnd: 4 }}>
-          One-Click Client Defaults:
+          Client Defaults:
         </Typography.Text>
         <Input
           aria-label="Default client name"
@@ -369,6 +428,50 @@ export default function SmartDirectPage() {
           style={{ width: 135 }}
         />
       </div>
+
+      {setupMode === 'bridge' && (
+        <div
+          className="sd-client-defaults"
+          style={{
+            borderColor: 'rgba(16, 185, 129, 0.45)',
+            background: 'rgba(16, 185, 129, 0.08)',
+          }}
+        >
+          <Typography.Text strong style={{ color: '#34d399' }}>
+            Iran Bridge Server:
+          </Typography.Text>
+          <Input
+            aria-label="Iran server IP"
+            placeholder="Iran IP (e.g. 185.19.33.48)"
+            value={iranHost}
+            onChange={(e) => setIranHost(e.target.value)}
+            style={{ width: 200 }}
+          />
+          <InputNumber
+            aria-label="Iran SSH port"
+            min={1}
+            max={65535}
+            value={iranSshPort}
+            onChange={(v) => setIranSshPort(Number(v) || 22)}
+            addonAfter="SSH"
+            style={{ width: 120 }}
+          />
+          <Input
+            aria-label="Iran SSH username"
+            placeholder="root"
+            value={iranSshUser}
+            onChange={(e) => setIranSshUser(e.target.value)}
+            style={{ width: 110 }}
+          />
+          <Input.Password
+            aria-label="Iran SSH password"
+            placeholder="Password (never saved)"
+            value={iranSshPass}
+            onChange={(e) => setIranSshPass(e.target.value)}
+            style={{ width: 200 }}
+          />
+        </div>
+      )}
 
       {showSniTable && sniResults.length > 0 && (
         <div className="sd-sni-panel">
@@ -537,11 +640,45 @@ export default function SmartDirectPage() {
             </Descriptions>
 
             <div className="sd-qr-wrap">
-              <QRCode value={createdResult.shareLink} size={180} bordered={false} />
+              <QRCode value={tunnelLink || createdResult.shareLink} size={180} bordered={false} />
             </div>
 
+            {tunnelLink && (
+              <div>
+                <Typography.Text strong style={{ color: '#34d399' }}>
+                  Iran Tunnel Link (Give this to customers):
+                </Typography.Text>
+                <div className="sd-result-link">{tunnelLink}</div>
+                <Button
+                  size="small"
+                  type="primary"
+                  style={{ marginTop: 6 }}
+                  icon={<CopyOutlined aria-hidden />}
+                  onClick={() => void copyText(tunnelLink, 'Iran tunnel link')}
+                >
+                  Copy Iran Tunnel Link
+                </Button>
+              </div>
+            )}
+
+            {tunnelStatusMsg && (
+              <pre
+                style={{
+                  margin: 0,
+                  padding: 10,
+                  borderRadius: 8,
+                  background: '#0d1016',
+                  color: '#a7f3d0',
+                  fontSize: 11,
+                  whiteSpace: 'pre-wrap',
+                }}
+              >
+                {tunnelStatusMsg}
+              </pre>
+            )}
+
             <div>
-              <Typography.Text strong>Config Link:</Typography.Text>
+              <Typography.Text strong>Foreign Direct Link:</Typography.Text>
               <div className="sd-result-link">{createdResult.shareLink}</div>
             </div>
 
