@@ -614,7 +614,7 @@ interactive_ssl_setup() {
       prompt_acme_port
       info "Issuing domain certificate for ${ssl_domain}..."
       /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
-      if /root/.acme.sh/acme.sh --issue -d "${ssl_domain}" --standalone --httpport "${ACME_HTTP_PORT}" --keylength ec-256; then
+      if /root/.acme.sh/acme.sh --issue -d "${ssl_domain}" --standalone --httpport "${ACME_HTTP_PORT}" --keylength ec-384; then
         /root/.acme.sh/acme.sh --install-cert -d "${ssl_domain}" --ecc \
           --key-file "${key_file}" \
           --fullchain-file "${cert_file}" \
@@ -661,7 +661,7 @@ interactive_ssl_setup() {
       fi
       info "Issuing IP certificate for ${pub_ip}..."
       /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
-      if /root/.acme.sh/acme.sh --issue "${ip_args[@]}" --standalone --httpport "${ACME_HTTP_PORT}" --certificate-profile shortlived --days 6 --keylength ec-256; then
+      if /root/.acme.sh/acme.sh --issue "${ip_args[@]}" --standalone --httpport "${ACME_HTTP_PORT}" --certificate-profile shortlived --days 6 --keylength ec-384; then
         /root/.acme.sh/acme.sh --install-cert -d "${pub_ip}" --ecc \
           --key-file "${key_file}" \
           --fullchain-file "${cert_file}" \
@@ -735,9 +735,9 @@ main() {
   info "Installing required packages..."
   install_packages
 
-  local tmp_work archive sha_file sig_file
-  tmp_work="$(mktemp -d /tmp/firehawk-install.XXXXXX)"
-  trap 'rm -rf "${tmp_work}"' EXIT
+  local archive sha_file sig_file
+  TMP_WORK="$(mktemp -d /tmp/firehawk-install.XXXXXX)"
+  trap '[[ -n "${TMP_WORK:-}" ]] && rm -rf "${TMP_WORK}"' EXIT
 
   if [[ -n "${LOCAL_ARCHIVE}" ]]; then
     [[ -f "${LOCAL_ARCHIVE}" ]] || die "Local archive not found: ${LOCAL_ARCHIVE}"
@@ -754,7 +754,7 @@ main() {
     else
       RESOLVED_TAG="${VERSION}"
     fi
-    archive="${tmp_work}/firehawk-vpn-linux-${ARCH}.tar.gz"
+    archive="${TMP_WORK}/firehawk-vpn-linux-${ARCH}.tar.gz"
     sha_file="${archive}.sha256"
     sig_file="${archive}.minisig"
     ok "Got Firehawk VPN latest version: ${RESOLVED_TAG}, beginning the installation..."
@@ -772,7 +772,7 @@ main() {
   verify_signature_and_checksum "${archive}" "${sha_file}" "${sig_file}"
   verify_tar_safe "${archive}"
 
-  local stage="${tmp_work}/stage"
+  local stage="${TMP_WORK}/stage"
   mkdir -p "${stage}"
   tar -xzf "${archive}" -C "${stage}"
 
@@ -934,8 +934,6 @@ EOF
 
   ok "Firehawk VPN ${RESOLVED_TAG} installation finished, it is running now..."
   print_control_menu_box
-  log "Manage with: sudo firehawk-vpn-cli {status|restart|logs|health|backup|restore|update|rollback|uninstall}"
-  log "First-boot credentials (if auto-generated) are logged in: journalctl -u ${SERVICE_NAME}"
 }
 
 main "$@"
