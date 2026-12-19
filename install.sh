@@ -31,7 +31,7 @@ SERVICE_PATH="/etc/systemd/system/${SERVICE_NAME}"
 SERVICE_USER="firehawk"
 CLI_PATH="/usr/local/bin/firehawk-vpn-cli"
 
-RELEASE_REPO="${FIREHAWK_RELEASE_REPO:-Beyondalegend/firehawk-vpn-installer}"
+RELEASE_REPO="${FIREHAWK_RELEASE_REPO:-Beyondalegend/firehawk-vpn-next}"
 RELEASE_BASE_URL="${FIREHAWK_RELEASE_BASE_URL:-}"
 VERSION="${FIREHAWK_VERSION:-latest}"
 LOCAL_ARCHIVE=""

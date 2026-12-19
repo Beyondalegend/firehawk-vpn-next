@@ -17,7 +17,7 @@ STATUS_FILE="${FIREHAWK_UPDATE_STATUS_FILE:-${DATA_DIR}/update-status.json}"
 RUN_ID="${FIREHAWK_UPDATE_RUN_ID:-$(date +%s%N)}"
 LOCK_FILE="/run/firehawk-vpn-update.lock"
 
-RELEASE_REPO="${FIREHAWK_RELEASE_REPO:-Beyondalegend/firehawk-vpn-installer}"
+RELEASE_REPO="${FIREHAWK_RELEASE_REPO:-Beyondalegend/firehawk-vpn-next}"
 RELEASE_BASE_URL="${FIREHAWK_RELEASE_BASE_URL:-}"
 VERSION="${FIREHAWK_VERSION:-latest}"
 LOCAL_ARCHIVE=""
