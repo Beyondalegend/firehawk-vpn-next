@@ -363,77 +363,474 @@ cmd_uninstall() {
   fi
 }
 
+# Update a key=value line inside install-result.env if that file exists (preserving mode 0600).
+update_install_env() {
+  local key="$1" val="$2"
+  local f="${CONFIG_DIR}/install-result.env"
+  [[ -f "${f}" ]] || return 0
+  if grep -q "^${key}=" "${f}"; then
+    local tmp
+    tmp="$(mktemp "${CONFIG_DIR}/.res.XXXXXX")"
+    awk -v k="${key}" -v v="${val}" 'BEGIN{FS=OFS="="} $1==k{print k "=" v; next} {print}' "${f}" > "${tmp}"
+    chown root:root "${tmp}"
+    chmod 0600 "${tmp}"
+    mv -f "${tmp}" "${f}"
+  else
+    printf '%s=%s\n' "${key}" "${val}" >> "${f}"
+    chmod 0600 "${f}"
+  fi
+}
+
+gen_rand() {
+  local len="$1" out=""
+  while [[ "${#out}" -lt "${len}" ]]; do
+    out+="$(openssl rand -base64 "$((len * 2))" | tr -dc 'A-Za-z0-9')"
+  done
+  printf '%s' "${out:0:${len}}"
+}
+
+detect_public_ipv4() {
+  local ip=""
+  for u in "https://api.ipify.org" "https://ipv4.icanhazip.com" "https://ifconfig.me/ip"; do
+    ip="$(curl -4 -fsS --max-time 5 "${u}" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+      printf '%s' "${ip}"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# Safely run a write operation against `firehawk-vpn setting|cert`.
+# Stops firehawk-vpn.service briefly to avoid the SQLite maintenance lock,
+# then always restarts the service if it was running before.
+run_setting_write() {
+  require_root
+  local subcmd="$1"
+  shift
+  local was_active=0
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet "${SERVICE_NAME}"; then
+    was_active=1
+    log "Stopping ${SERVICE_NAME} briefly to apply settings..."
+    systemctl stop "${SERVICE_NAME}"
+  fi
+  local rc=0
+  local escaped=""
+  escaped="$(printf '%q ' "$@")"
+  sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' ${subcmd} ${escaped}" || rc=$?
+  if [[ "${was_active}" -eq 1 ]]; then
+    systemctl reset-failed "${SERVICE_NAME}" 2>/dev/null || true
+    systemctl start "${SERVICE_NAME}"
+  fi
+  return "${rc}"
+}
+
+refresh_access_url() {
+  local f="${CONFIG_DIR}/install-result.env"
+  [[ -f "${f}" ]] || return 0
+  local port base host scheme="http"
+  port="$(grep -E '^FIREHAWK_PORT=' "${f}" | tail -n1 | cut -d= -f2- || echo 2053)"
+  base="$(grep -E '^FIREHAWK_WEB_BASE_PATH=' "${f}" | tail -n1 | cut -d= -f2- || true)"
+  if [[ -f "${CONFIG_DIR}/certs/fullchain.pem" && -f "${CONFIG_DIR}/certs/privkey.pem" ]]; then
+    scheme="https"
+  fi
+  local prev_url
+  prev_url="$(grep -E '^FIREHAWK_ACCESS_URL=' "${f}" | tail -n1 | cut -d= -f2- || true)"
+  host="$(printf '%s' "${prev_url}" | sed -E 's|^https?://([^:/]+).*|\1|' || true)"
+  if [[ -z "${host}" || "${host}" == "${prev_url}" ]]; then
+    host="$(detect_public_ipv4 || echo '<SERVER-IP>')"
+  fi
+  base="${base#/}"
+  update_install_env "FIREHAWK_ACCESS_URL" "${scheme}://${host}:${port}/${base}"
+}
+
+cmd_enable() {
+  require_root
+  systemctl enable "${SERVICE_NAME}"
+  log "Autostart enabled for ${SERVICE_NAME}."
+}
+
+cmd_disable() {
+  require_root
+  systemctl disable "${SERVICE_NAME}"
+  log "Autostart disabled for ${SERVICE_NAME}."
+}
+
 cmd_settings() {
   require_root
-  printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  printf '\n%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
   printf '%b     Firehawk VPN Current Settings%b\n' "${CYAN}" "${NC}"
   printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
   if [[ -x "${BIN}" ]]; then
-    sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' setting -show" || true
+    sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' setting -show -getListen -getCert" || true
   fi
   if [[ -f "${CONFIG_DIR}/install-result.env" ]]; then
-    printf '\n%bSaved install info (%s/install-result.env):%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
-    grep -E '^FIREHAWK_(PORT|WEB_BASE_PATH|ACCESS_URL|SSL)=' "${CONFIG_DIR}/install-result.env" || true
+    printf '\n%bSaved install summary (%s/install-result.env):%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
+    grep -E '^FIREHAWK_(USERNAME|PORT|WEB_BASE_PATH|ACCESS_URL|SSL)=' "${CONFIG_DIR}/install-result.env" || true
+    printf '%b(Password is stored in %s/install-result.env — run option 11 to reset it.)%b\n' "${YELLOW}" "${CONFIG_DIR}" "${NC}"
   fi
 }
 
-menu() {
-  printf '\n%b┌──────────────────────────────────────────────────────────┐%b\n' "${CYAN}" "${NC}"
-  printf '%b│  firehawk-vpn-cli control menu usages (subcommands):     │%b\n' "${CYAN}" "${NC}"
-  printf '%b│                                                          │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  1) status     - Current Status                          │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  2) start      - Start                                   │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  3) stop       - Stop                                    │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  4) restart    - Restart                                 │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  5) logs       - Check logs                              │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  6) health     - Health Check                            │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  7) backup     - Backup database/config                  │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  8) version    - Show version                            │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  9) update     - Update                                  │%b\n' "${CYAN}" "${NC}"
-  printf '%b│ 10) rollback   - Rollback last update                    │%b\n' "${CYAN}" "${NC}"
-  printf '%b│ 11) repair     - Repair permissions/unit                 │%b\n' "${CYAN}" "${NC}"
-  printf '%b│ 12) uninstall  - Uninstall                               │%b\n' "${CYAN}" "${NC}"
-  printf '%b│ 13) settings   - Current Settings                        │%b\n' "${CYAN}" "${NC}"
-  printf '%b│  0) exit                                                 │%b\n' "${CYAN}" "${NC}"
-  printf '%b└──────────────────────────────────────────────────────────┘%b\n' "${CYAN}" "${NC}"
-  read -r -p "Select: " ch
+cmd_url() {
+  require_root
+  local scheme="http" host port="" base=""
+  if [[ -f "${CONFIG_DIR}/certs/fullchain.pem" && -f "${CONFIG_DIR}/certs/privkey.pem" ]]; then
+    scheme="https"
+  fi
+  local show_out
+  show_out="$(sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' setting -show" 2>/dev/null || true)"
+  port="$(printf '%s\n' "${show_out}" | awk '/^port:/{print $2}' | tail -n1 || true)"
+  base="$(printf '%s\n' "${show_out}" | awk '/^webBasePath:/{print $2}' | tail -n1 || true)"
+  [[ -n "${port}" ]] || port="$(read_panel_port)"
+  host="$(detect_public_ipv4 || echo '<SERVER-IP>')"
+  base="${base#/}"
+  printf '\n%bAccess URL:%b %b%s://%s:%s/%s%b\n' "${CYAN}" "${NC}" "${GREEN}" "${scheme}" "${host}" "${port}" "${base}" "${NC}"
+  if [[ -f "${CONFIG_DIR}/install-result.env" ]]; then
+    local saved_u
+    saved_u="$(grep -E '^FIREHAWK_USERNAME=' "${CONFIG_DIR}/install-result.env" | tail -n1 | cut -d= -f2- || true)"
+    [[ -n "${saved_u}" ]] && printf '%bUsername:%b   %s\n' "${CYAN}" "${NC}" "${saved_u}"
+    printf '%bFull saved credentials file:%b %s/install-result.env\n' "${YELLOW}" "${NC}" "${CONFIG_DIR}"
+  fi
+}
+
+cmd_reset_credentials() {
+  require_root
+  local new_user="${1:-}" new_pass="${2:-}"
+  if [[ -z "${new_user}" && -z "${new_pass}" ]]; then
+    local confirm=""
+    read -r -p "Are you sure you want to reset admin username and password? [y/N]: " confirm || true
+    [[ "${confirm}" =~ ^[Yy]$ ]] || { warn "Canceled."; return 0; }
+    read -r -p "New username (leave empty for random): " new_user || true
+    read -r -s -p "New password (leave empty for random): " new_pass || true
+    echo ""
+    [[ -n "${new_user}" ]] || new_user="$(gen_rand 10)"
+    [[ -n "${new_pass}" ]] || new_pass="$(gen_rand 12)"
+  fi
+  if run_setting_write setting -username "${new_user}" -password "${new_pass}"; then
+    update_install_env "FIREHAWK_USERNAME" "${new_user}"
+    update_install_env "FIREHAWK_PASSWORD" "${new_pass}"
+    printf '%b✓ Username and password updated successfully%b\n' "${GREEN}" "${NC}"
+    printf '  Username: %b%s%b\n' "${GREEN}" "${new_user}" "${NC}"
+    printf '  Password: %b%s%b\n' "${GREEN}" "${new_pass}" "${NC}"
+    printf '%b⚠ Save these credentials securely!%b\n' "${YELLOW}" "${NC}"
+  else
+    warn "Failed to update credentials."
+    return 1
+  fi
+}
+
+cmd_port() {
+  require_root
+  local new_port="${1:-}"
+  if [[ -z "${new_port}" ]]; then
+    read -r -p "Enter new panel port (1-65535): " new_port || true
+  fi
+  if [[ ! "${new_port}" =~ ^[0-9]+$ || "${new_port}" -lt 1 || "${new_port}" -gt 65535 ]]; then
+    warn "Invalid port '${new_port}'. Must be 1-65535."
+    return 1
+  fi
+  if run_setting_write setting -port "${new_port}"; then
+    update_install_env "FIREHAWK_PORT" "${new_port}"
+    refresh_access_url
+    printf '%b✓ Panel port changed to %s%b\n' "${GREEN}" "${new_port}" "${NC}"
+    printf '%bNote: Remember to allow port %s/tcp in your firewall if enabled.%b\n' "${YELLOW}" "${new_port}" "${NC}"
+  else
+    warn "Failed to update port."
+    return 1
+  fi
+}
+
+cmd_basepath() {
+  require_root
+  local mode="${1:-}"
+  if [[ "${mode}" == "reset" ]]; then
+    if run_setting_write setting -webBasePath "/"; then
+      update_install_env "FIREHAWK_WEB_BASE_PATH" ""
+      refresh_access_url
+      printf '%b✓ Web base path reset to /%b\n' "${GREEN}" "${NC}"
+    fi
+    return 0
+  fi
+  local new_path="${mode}"
+  if [[ -z "${new_path}" ]]; then
+    read -r -p "Enter new WebBasePath (leave empty for random): " new_path || true
+    [[ -n "${new_path}" ]] || new_path="$(gen_rand 18)"
+  fi
+  new_path="${new_path#/}"
+  new_path="${new_path%/}"
+  if [[ -z "${new_path}" ]]; then
+    new_path="/"
+  fi
+  if run_setting_write setting -webBasePath "${new_path}"; then
+    [[ "${new_path}" == "/" ]] && new_path=""
+    update_install_env "FIREHAWK_WEB_BASE_PATH" "${new_path}"
+    refresh_access_url
+    printf '%b✓ WebBasePath updated to /%s%b\n' "${GREEN}" "${new_path}" "${NC}"
+    cmd_url
+  else
+    warn "Failed to update WebBasePath."
+    return 1
+  fi
+}
+
+cmd_reset_2fa() {
+  require_root
+  local confirm=""
+  read -r -p "Disable / reset two-factor authentication (2FA)? [y/N]: " confirm || true
+  [[ "${confirm}" =~ ^[Yy]$ ]] || { warn "Canceled."; return 0; }
+  run_setting_write setting -resetTwoFactor
+}
+
+cmd_listen() {
+  require_root
+  local ip="${1:-}"
+  if [[ -z "${ip}" ]]; then
+    read -r -p "Enter listen IP (e.g. 0.0.0.0 for all, 127.0.0.1 for local-only): " ip || true
+  fi
+  [[ -n "${ip}" ]] || { warn "Listen IP cannot be empty."; return 1; }
+  run_setting_write setting -listenIP "${ip}"
+}
+
+cmd_reset_settings() {
+  require_root
+  local confirm=""
+  read -r -p "Reset ALL panel settings to defaults? (clients/inbounds stay intact) [y/N]: " confirm || true
+  [[ "${confirm}" =~ ^[Yy]$ ]] || { warn "Canceled."; return 0; }
+  run_setting_write setting -reset
+  refresh_access_url
+}
+
+cli_install_acme_sh() {
+  if ! command -v socat >/dev/null 2>&1 || ! command -v crontab >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq socat cron >/dev/null 2>&1 || true
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y -q socat cronie >/dev/null 2>&1 || true
+    fi
+  fi
+  if [[ ! -x /root/.acme.sh/acme.sh ]]; then
+    log "Installing acme.sh..."
+    curl -fsSL https://get.acme.sh | sh -s email="${1:-noreply@firehawk.invalid}" >/dev/null
+    log "acme.sh installed successfully."
+  fi
+}
+
+cmd_ssl() {
+  require_root
+  local cert_dir="${CONFIG_DIR}/certs"
+  local cert_file="${cert_dir}/fullchain.pem"
+  local key_file="${cert_dir}/privkey.pem"
+  local reload_cmd="chown root:${SERVICE_USER} ${cert_file} ${key_file} && chmod 0644 ${cert_file} && chmod 0640 ${key_file} && systemctl restart ${SERVICE_NAME} || true"
+  install -d -m 0750 -o root -g "${SERVICE_USER}" "${cert_dir}"
+
+  printf '\n%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  printf '%b     SSL Certificate Management%b\n' "${CYAN}" "${NC}"
+  printf '%b═══════════════════════════════════════════%b\n' "${CYAN}" "${NC}"
+  printf "1. Let's Encrypt for Domain (90-day validity, auto-renews)\n"
+  printf "2. Let's Encrypt for IP Address (6-day validity, auto-renews)\n"
+  printf '3. Custom SSL Certificate (paths to existing files)\n'
+  printf '4. Clear / disable SSL certificate (plain HTTP)\n'
+  printf '0. Cancel\n'
+  local ch=""
+  read -r -p "Select option: " ch || true
   case "${ch}" in
-    1) cmd_status ;;
-    2) cmd_start ;;
-    3) cmd_stop ;;
-    4) cmd_restart ;;
-    5) cmd_logs ;;
-    6) cmd_health ;;
-    7) cmd_backup ;;
-    8) cmd_version ;;
-    9) cmd_update ;;
-    10) cmd_rollback ;;
-    11) cmd_repair ;;
-    12) cmd_uninstall ;;
-    13) cmd_settings ;;
-    0) exit 0 ;;
-    *) die "Invalid selection." ;;
+    1)
+      local domain="" email="" acme_port="80"
+      read -r -p "Domain name (e.g. panel.example.com): " domain || true
+      [[ -n "${domain}" && "${domain}" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ && "${domain}" != *".."* ]] || { warn "Invalid domain."; return 1; }
+      read -r -p "Email (optional): " email || true
+      read -r -p "ACME HTTP-01 listener port (default 80): " acme_port || true
+      [[ -n "${acme_port}" ]] || acme_port="80"
+      cli_install_acme_sh "${email:-noreply@firehawk.invalid}"
+      /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
+      local rc=0
+      /root/.acme.sh/acme.sh --issue -d "${domain}" --standalone --httpport "${acme_port}" --keylength ec-384 || rc=$?
+      if [[ "${rc}" -eq 0 || "${rc}" -eq 2 ]]; then
+        /root/.acme.sh/acme.sh --install-cert -d "${domain}" --ecc --key-file "${key_file}" --fullchain-file "${cert_file}" --reloadcmd "${reload_cmd}"
+        chown "root:${SERVICE_USER}" "${cert_file}" "${key_file}"
+        chmod 0644 "${cert_file}"
+        chmod 0640 "${key_file}"
+        run_setting_write setting -webCert "${cert_file}" -webCertKey "${key_file}"
+        update_install_env "FIREHAWK_SSL" "Let's Encrypt Domain"
+        refresh_access_url
+        log "✓ Domain SSL certificate configured for ${domain}."
+      else
+        warn "Certificate issuance failed (check that port ${acme_port} is free and DNS points to this server)."
+        return 1
+      fi
+      ;;
+    2)
+      local pub_ip="" confirm="" acme_port="80"
+      pub_ip="$(detect_public_ipv4 || true)"
+      if [[ -n "${pub_ip}" ]]; then
+        read -r -p "Is ${pub_ip} the correct public IPv4? [Default y]: " confirm || true
+        [[ "${confirm}" =~ ^[Nn]$ ]] && read -r -p "Enter public IPv4: " pub_ip || true
+      else
+        read -r -p "Enter public IPv4: " pub_ip || true
+      fi
+      [[ "${pub_ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || { warn "Invalid IPv4."; return 1; }
+      read -r -p "ACME HTTP-01 listener port (default 80): " acme_port || true
+      [[ -n "${acme_port}" ]] || acme_port="80"
+      cli_install_acme_sh "noreply@firehawk.invalid"
+      /root/.acme.sh/acme.sh --set-default-ca --server letsencrypt >/dev/null
+      local rc=0
+      /root/.acme.sh/acme.sh --issue -d "${pub_ip}" --standalone --httpport "${acme_port}" --certificate-profile shortlived --days 6 --keylength ec-384 || rc=$?
+      if [[ "${rc}" -eq 0 || "${rc}" -eq 2 ]]; then
+        /root/.acme.sh/acme.sh --install-cert -d "${pub_ip}" --ecc --key-file "${key_file}" --fullchain-file "${cert_file}" --reloadcmd "${reload_cmd}"
+        chown "root:${SERVICE_USER}" "${cert_file}" "${key_file}"
+        chmod 0644 "${cert_file}"
+        chmod 0640 "${key_file}"
+        run_setting_write setting -webCert "${cert_file}" -webCertKey "${key_file}"
+        update_install_env "FIREHAWK_SSL" "Let's Encrypt IP"
+        refresh_access_url
+        log "✓ IP SSL certificate configured for ${pub_ip}."
+      else
+        warn "IP certificate issuance failed (check that port ${acme_port} is free and reachable)."
+        return 1
+      fi
+      ;;
+    3)
+      local src_c="" src_k=""
+      read -r -p "Path to fullchain certificate file: " src_c || true
+      read -r -p "Path to private key file: " src_k || true
+      [[ -f "${src_c}" && -f "${src_k}" ]] || { warn "Certificate or key file not found."; return 1; }
+      install -m 0644 -o root -g "${SERVICE_USER}" "${src_c}" "${cert_file}"
+      install -m 0640 -o root -g "${SERVICE_USER}" "${src_k}" "${key_file}"
+      run_setting_write setting -webCert "${cert_file}" -webCertKey "${key_file}"
+      update_install_env "FIREHAWK_SSL" "Custom SSL"
+      refresh_access_url
+      log "✓ Custom SSL certificate configured."
+      ;;
+    4)
+      cmd_ssl_clear
+      ;;
+    0) return 0 ;;
+    *) warn "Invalid selection." ;;
   esac
 }
 
+cmd_ssl_clear() {
+  require_root
+  local confirm=""
+  read -r -p "Clear SSL certificate paths and switch to plain HTTP? [y/N]: " confirm || true
+  [[ "${confirm}" =~ ^[Yy]$ ]] || { warn "Canceled."; return 0; }
+  run_setting_write cert -reset
+  rm -f "${CONFIG_DIR}/certs/fullchain.pem" "${CONFIG_DIR}/certs/privkey.pem"
+  update_install_env "FIREHAWK_SSL" "Disabled (HTTP only)"
+  refresh_access_url
+  log "SSL cleared; panel is now on plain HTTP."
+}
+
+cmd_telegram() {
+  require_root
+  local token="" chatid="" runtime=""
+  read -r -p "Telegram Bot Token: " token || true
+  read -r -p "Telegram Chat ID: " chatid || true
+  read -r -p "Notification cron schedule (e.g. @daily, optional): " runtime || true
+  [[ -n "${token}" || -n "${chatid}" || -n "${runtime}" ]] || { warn "No values provided."; return 0; }
+  local -a args=()
+  [[ -n "${token}" ]] && args+=(-tgbottoken "${token}")
+  [[ -n "${chatid}" ]] && args+=(-tgbotchatid "${chatid}")
+  [[ -n "${runtime}" ]] && args+=(-tgbotRuntime "${runtime}")
+  args+=(-enabletgbot)
+  run_setting_write setting "${args[@]}"
+  log "✓ Telegram bot settings updated."
+}
+
+cmd_api_token() {
+  require_root
+  sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${ENV_FILE}'; set +a; '${BIN}' setting -getApiToken"
+}
+
+menu() {
+  while true; do
+    printf '\n%b╔══════════════════════════════════════════════════════════╗%b\n' "${CYAN}" "${NC}"
+    printf '%b║              Firehawk VPN Management Menu                ║%b\n' "${CYAN}" "${NC}"
+    printf '%b╠══════════════════════════════════════════════════════════╣%b\n' "${CYAN}" "${NC}"
+    printf '%b║   1. Start Panel             11. Reset Username/Password ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   2. Stop Panel              12. Change Panel Port       ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   3. Restart Panel           13. Change Web Base Path    ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   4. Panel Status            14. Reset Web Base Path     ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   5. View Current Settings   15. Reset 2FA               ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   6. Health Check            16. Change Listen IP        ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   7. View Logs               17. SSL Certificate Setup   ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   8. Enable Autostart        18. Clear SSL Certificate   ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║   9. Disable Autostart       19. Reset All Settings      ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║  10. Show Access URL         20. Backup Database/Config  ║%b\n' "${CYAN}" "${NC}"
+    printf '%b╠══════════════════════════════════════════════════════════╣%b\n' "${CYAN}" "${NC}"
+    printf '%b║  21. Update Panel            24. Repair Permissions/Unit ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║  22. Rollback Update         25. Show Version            ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║  23. Telegram Bot Config     26. Uninstall Panel         ║%b\n' "${CYAN}" "${NC}"
+    printf '%b║  27. Generate API Token       0. Exit                    ║%b\n' "${CYAN}" "${NC}"
+    printf '%b╚══════════════════════════════════════════════════════════╝%b\n' "${CYAN}" "${NC}"
+    local ch=""
+    read -r -p "Please enter your selection [0-27]: " ch || exit 0
+    case "${ch}" in
+      1)  cmd_start || true ;;
+      2)  cmd_stop || true ;;
+      3)  cmd_restart || true ;;
+      4)  cmd_status || true ;;
+      5)  cmd_settings || true ;;
+      6)  cmd_health || true ;;
+      7)  cmd_logs 100 || true ;;
+      8)  cmd_enable || true ;;
+      9)  cmd_disable || true ;;
+      10) cmd_url || true ;;
+      11) cmd_reset_credentials || true ;;
+      12) cmd_port || true ;;
+      13) cmd_basepath || true ;;
+      14) cmd_basepath reset || true ;;
+      15) cmd_reset_2fa || true ;;
+      16) cmd_listen || true ;;
+      17) cmd_ssl || true ;;
+      18) cmd_ssl_clear || true ;;
+      19) cmd_reset_settings || true ;;
+      20) cmd_backup || true ;;
+      21) cmd_update || true ;;
+      22) cmd_rollback || true ;;
+      23) cmd_telegram || true ;;
+      24) cmd_repair || true ;;
+      25) cmd_version || true ;;
+      26) cmd_uninstall || true ;;
+      27) cmd_api_token || true ;;
+      0)  exit 0 ;;
+      *)  warn "Invalid selection. Enter a number from 0 to 27." ;;
+    esac
+    read -r -p "Press Enter to return to menu..." _ || exit 0
+  done
+}
+
 case "${1:-menu}" in
-  status)    cmd_status ;;
-  start)     cmd_start ;;
-  stop)      cmd_stop ;;
-  restart)   cmd_restart ;;
-  settings)  cmd_settings ;;
-  logs)      shift; cmd_logs "$@" ;;
-  health)    cmd_health ;;
-  backup)    shift; cmd_backup "$@" ;;
-  restore)   shift; cmd_restore "$@" ;;
-  update)    shift; cmd_update "$@" ;;
-  rollback)  cmd_rollback ;;
-  repair)    cmd_repair ;;
-  uninstall) shift; cmd_uninstall "$@" ;;
-  version)   cmd_version ;;
-  menu)      menu ;;
+  status)            cmd_status ;;
+  start)             cmd_start ;;
+  stop)              cmd_stop ;;
+  restart)           cmd_restart ;;
+  enable)            cmd_enable ;;
+  disable)           cmd_disable ;;
+  settings)          cmd_settings ;;
+  url)               cmd_url ;;
+  reset-credentials|creds) shift; cmd_reset_credentials "$@" ;;
+  port)              shift; cmd_port "$@" ;;
+  basepath)          shift; cmd_basepath "$@" ;;
+  reset-2fa)         cmd_reset_2fa ;;
+  listen)            shift; cmd_listen "$@" ;;
+  ssl)               cmd_ssl ;;
+  ssl-clear)         cmd_ssl_clear ;;
+  reset-settings)    cmd_reset_settings ;;
+  telegram)          cmd_telegram ;;
+  api-token)         cmd_api_token ;;
+  logs)              shift; cmd_logs "$@" ;;
+  health)            cmd_health ;;
+  backup)            shift; cmd_backup "$@" ;;
+  restore)           shift; cmd_restore "$@" ;;
+  update)            shift; cmd_update "$@" ;;
+  rollback)          cmd_rollback ;;
+  repair)            cmd_repair ;;
+  uninstall)         shift; cmd_uninstall "$@" ;;
+  version)           cmd_version ;;
+  menu)              menu ;;
   -h|--help|help)
-    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|settings|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
+    echo "Usage: firehawk-vpn-cli {status|start|stop|restart|enable|disable|settings|url|reset-credentials|port|basepath|reset-2fa|listen|ssl|ssl-clear|reset-settings|telegram|api-token|logs|health|backup|restore|update|rollback|repair|uninstall|version}"
     ;;
   *) die "Unknown command: $1" ;;
 esac
