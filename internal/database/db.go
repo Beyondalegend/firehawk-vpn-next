@@ -107,6 +107,10 @@ func allModels() []any {
 		&model.InboundMoveParticipantAction{},
 		&model.InboundMovePeer{},
 		&model.MasterRouting{},
+		&model.Reseller{},
+		&model.ResellerClient{},
+		&model.ResellerLedger{},
+		&model.ResellerAuditLog{},
 	}
 }
 
