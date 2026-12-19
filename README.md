@@ -24,26 +24,26 @@ Run as `root` on a clean Ubuntu (`22.04` / `24.04` LTS), Debian, or RHEL-family 
 bash <(curl -fsSL https://raw.githubusercontent.com/Beyondalegend/firehawk-vpn-next/main/install.sh)
 ```
 
-With **domain + Nginx + Let's Encrypt HTTPS + firewall + signature verification**:
+With **domain + Nginx + Let's Encrypt HTTPS + firewall**:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Beyondalegend/firehawk-vpn-next/main/install.sh) \
   --domain panel.example.com \
   --email ops@example.com \
   --with-nginx \
-  --configure-firewall \
-  --minisign-pubkey <TRUSTED_MINISIGN_PUBKEY>
+  --configure-firewall
 ```
 
-> **Note:** Remote installs fail closed unless `--minisign-pubkey` verifies the release signature (for local testing/staging you can pass `--local-archive <path>` or `--allow-unsigned-dev`). Publish a tagged release via **Actions → Release Firehawk VPN** first so GitHub Releases hosts `firehawk-vpn-linux-{amd64,arm64}.tar.gz`, `.sha256`, and `.minisig`.
+> **Signature verification:** Remote installs and updates automatically verify the release `.minisig` against the embedded trusted Firehawk public key:
+> `RWTsEYJn8SHvkfM+f77yZFZeEpf4KCj0qMQu5NngOrbw0TwC6N1a3o8p`
+> (override with `--minisign-pubkey <key-or-path>` when rotating keys).
 
 ## Quick Update
 
 Preserves your database (`/var/lib/firehawk-vpn/firehawk.db`), config, keys, and TLS certificates, takes a pre-update backup, and automatically rolls back the previous binary on failure:
 
 ```bash
-bash <(curl -fsSL https://raw.githubusercontent.com/Beyondalegend/firehawk-vpn-next/main/update.sh) \
-  --minisign-pubkey <TRUSTED_MINISIGN_PUBKEY>
+bash <(curl -fsSL https://raw.githubusercontent.com/Beyondalegend/firehawk-vpn-next/main/update.sh)
 ```
 
 ## CLI Management (`firehawk-vpn-cli`)

@@ -35,7 +35,7 @@ RELEASE_REPO="${FIREHAWK_RELEASE_REPO:-Beyondalegend/firehawk-vpn-next}"
 RELEASE_BASE_URL="${FIREHAWK_RELEASE_BASE_URL:-}"
 VERSION="${FIREHAWK_VERSION:-latest}"
 LOCAL_ARCHIVE=""
-MINISIGN_PUBKEY="${FIREHAWK_MINISIGN_PUBKEY:-}"
+MINISIGN_PUBKEY="${FIREHAWK_MINISIGN_PUBKEY:-RWTsEYJn8SHvkfM+f77yZFZeEpf4KCj0qMQu5NngOrbw0TwC6N1a3o8p}"
 ALLOW_UNSIGNED_DEV="${FIREHAWK_ALLOW_UNSIGNED_DEV:-0}"
 NONINTERACTIVE="${FIREHAWK_NONINTERACTIVE:-0}"
 DOMAIN="${FIREHAWK_DOMAIN:-}"
@@ -148,7 +148,7 @@ check_resources() {
 }
 
 install_packages() {
-  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl)
+  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl minisign)
   if [[ "${WITH_NGINX}" -eq 1 ]]; then
     pkgs+=(nginx)
     if [[ -n "${DOMAIN}" && "${HTTP_ONLY}" -eq 0 ]]; then
