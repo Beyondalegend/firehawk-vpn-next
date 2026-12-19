@@ -114,11 +114,16 @@ detect_arch() {
 
 detect_os() {
   [[ -f /etc/os-release ]] || die "Missing /etc/os-release; unsupported OS."
-  # shellcheck disable=SC1091
-  source /etc/os-release
-  OS_ID="${ID:-unknown}"
-  OS_LIKE="${ID_LIKE:-}"
-  OS_VER="${VERSION_ID:-unknown}"
+  # Source in a subshell so /etc/os-release keys like VERSION= never clobber script globals.
+  local os_info
+  os_info="$(
+    # shellcheck disable=SC1091
+    source /etc/os-release
+    printf '%s\n%s\n%s\n' "${ID:-unknown}" "${ID_LIKE:-}" "${VERSION_ID:-unknown}"
+  )"
+  OS_ID="$(sed -n '1p' <<< "${os_info}")"
+  OS_LIKE="$(sed -n '2p' <<< "${os_info}")"
+  OS_VER="$(sed -n '3p' <<< "${os_info}")"
   case "${OS_ID}" in
     ubuntu|debian|armbian|raspbian) PKG_MGR="apt" ;;
     centos|rhel|almalinux|rocky|fedora|ol|amzn) PKG_MGR="dnf" ;;
