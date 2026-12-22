@@ -220,7 +220,7 @@ check_resources() {
 }
 
 install_packages() {
-  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl)
+  local pkgs=(curl tar gzip unzip ca-certificates jq sqlite3 logrotate openssl python3)
   if [[ "${WITH_NGINX}" -eq 1 ]]; then
     pkgs+=(nginx)
     if [[ -n "${DOMAIN}" && "${HTTP_ONLY}" -eq 0 ]]; then
@@ -231,8 +231,10 @@ install_packages() {
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
     apt-get install -y -qq "${pkgs[@]}"
+    apt-get install -y -qq sshpass >/dev/null 2>&1 || warn "Optional package sshpass unavailable; auto-deploy over SSH password will require manual install."
   else
     dnf install -y -q "${pkgs[@]}"
+    dnf install -y -q sshpass >/dev/null 2>&1 || warn "Optional package sshpass unavailable; auto-deploy over SSH password will require manual install."
   fi
 }
 
@@ -812,7 +814,10 @@ main() {
     install -d -m 0755 -o root -g root "${APP_DIR}/deploy" "${APP_DIR}/deploy/systemd"
     for h in firehawk-net-helper firehawk-tun-helper; do
       [[ -f "${stage}/deploy/${h}.py" ]] && install -m 0755 -o root -g root "${stage}/deploy/${h}.py" "${APP_DIR}/deploy/${h}.py" || true
-      [[ -f "${stage}/deploy/systemd/${h}.service" ]] && install -m 0644 -o root -g root "${stage}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service" || true
+      if [[ -f "${stage}/deploy/systemd/${h}.service" ]]; then
+        install -m 0644 -o root -g root "${stage}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service"
+        install -m 0644 -o root -g root "${stage}/deploy/systemd/${h}.service" "/etc/systemd/system/${h}.service"
+      fi
     done
   fi
   if [[ -d "${stage}/bin" ]]; then
@@ -945,6 +950,13 @@ EOF
     systemctl reset-failed "${SERVICE_NAME}" 2>/dev/null || true
     systemctl enable "${SERVICE_NAME}"
     systemctl restart "${SERVICE_NAME}"
+    # Enable scoped SSL & Over-Tun helpers by default so all panel features work immediately.
+    for h in firehawk-net-helper firehawk-tun-helper; do
+      if [[ -f "/etc/systemd/system/${h}.service" ]]; then
+        systemctl enable "${h}.service" >/dev/null 2>&1 || true
+        systemctl restart "${h}.service" >/dev/null 2>&1 || warn "Could not start ${h}.service"
+      fi
+    done
     sleep 2
     if [[ -x "${CLI_PATH}" ]]; then
       "${CLI_PATH}" health || die "Post-install health check failed; check 'journalctl -u ${SERVICE_NAME}'."

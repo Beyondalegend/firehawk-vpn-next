@@ -210,8 +210,20 @@ if [[ -f "${STAGE}/deploy/firehawk-net-helper.py" || -f "${STAGE}/deploy/firehaw
   install -d -m 0755 -o root -g root "${APP_DIR}/deploy" "${APP_DIR}/deploy/systemd"
   for h in firehawk-net-helper firehawk-tun-helper; do
     [[ -f "${STAGE}/deploy/${h}.py" ]] && install -m 0755 -o root -g root "${STAGE}/deploy/${h}.py" "${APP_DIR}/deploy/${h}.py" || true
-    [[ -f "${STAGE}/deploy/systemd/${h}.service" ]] && install -m 0644 -o root -g root "${STAGE}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service" || true
+    if [[ -f "${STAGE}/deploy/systemd/${h}.service" ]]; then
+      install -m 0644 -o root -g root "${STAGE}/deploy/systemd/${h}.service" "${APP_DIR}/deploy/systemd/${h}.service"
+      install -m 0644 -o root -g root "${STAGE}/deploy/systemd/${h}.service" "/etc/systemd/system/${h}.service"
+    fi
   done
+  # Ensure helper runtime dependencies exist by default on upgrades too.
+  if ! command -v python3 >/dev/null 2>&1 || ! command -v sshpass >/dev/null 2>&1; then
+    if command -v apt-get >/dev/null 2>&1; then
+      DEBIAN_FRONTEND=noninteractive apt-get update -qq >/dev/null 2>&1 || true
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 sshpass >/dev/null 2>&1 || true
+    elif command -v dnf >/dev/null 2>&1; then
+      dnf install -y -q python3 sshpass >/dev/null 2>&1 || true
+    fi
+  fi
 fi
 
 # Run additive DB migration as non-root service user.
@@ -220,6 +232,12 @@ sudo -u "${SERVICE_USER}" bash -c "set -a; [[ -f '${ENV_FILE}' ]] && source '${E
 if command -v systemctl >/dev/null 2>&1 && [[ -d /run/systemd/system ]]; then
   systemctl daemon-reload
   systemctl start "${SERVICE_NAME}"
+  for h in firehawk-net-helper firehawk-tun-helper; do
+    if [[ -f "/etc/systemd/system/${h}.service" ]]; then
+      systemctl enable "${h}.service" >/dev/null 2>&1 || true
+      systemctl restart "${h}.service" >/dev/null 2>&1 || true
+    fi
+  done
   sleep 2
   if [[ -x /usr/local/bin/firehawk-vpn-cli ]]; then
     /usr/local/bin/firehawk-vpn-cli health || die "Post-update health check failed!"
